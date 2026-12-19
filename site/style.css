@@ -339,6 +339,13 @@ main > .hero {
 }
 
 /* Cards */
+.group-note {
+  max-width: 62ch;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));

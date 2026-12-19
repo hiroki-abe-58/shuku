@@ -1,7 +1,7 @@
 import { GRAVITY, air, sampleAir } from './air'
 import { CAMERA_DISTANCE, NEAR_FADE, NEAR_LIMIT, perspectiveScale } from './camera'
+import type { Viewport } from './launch'
 import { smoothstep } from './math'
-import type { Viewport } from './pieces'
 
 /** Points along each streamer. The head leads; the rest are dragged behind it. */
 export const RIBBON_NODES = 22

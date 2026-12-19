@@ -1,7 +1,7 @@
 {
   "name": "shuku",
   "version": "0.1.0",
-  "description": "祝 — visually rich confetti for the web: 3D tumbling paper, metallic foil, holographic film, glitter and streamers, rendered with WebGL2.",
+  "description": "祝 — visually rich celebrations for the web: hand-torn confetti, foil and streamers tumbling in 3D, plus fireworks, sparklers, sky lanterns, balloons and soap bubbles, rendered with WebGL2.",
   "keywords": [
     "confetti",
     "celebration",
@@ -11,7 +11,12 @@
     "canvas",
     "animation",
     "streamers",
-    "fireworks"
+    "fireworks",
+    "hanabi",
+    "sparkler",
+    "balloons",
+    "bubbles",
+    "lanterns"
   ],
   "license": "MIT",
   "author": "hiroki-abe-58",

@@ -1,6 +1,7 @@
-import { definedOnly } from './core/options'
-import { palettes } from './palettes'
-import type { BurstOptions, Choreography, Composer, EmitOptions } from './types'
+import { definedOnly } from '../core/options'
+import { palettes } from '../palettes'
+import type { BurstOptions, Choreography, EmitOptions } from '../types'
+import { anyOf, repeat } from './compose'
 
 export interface CannonsOptions extends BurstOptions {
   /** Number of salvos. Default `3`. */
@@ -10,15 +11,6 @@ export interface CannonsOptions extends BurstOptions {
 export interface FireworksOptions extends BurstOptions {
   /** Number of shells. Default `6`. */
   shells?: number
-}
-
-/**
- * Runs `step` `times` times, `gap` seconds apart. The first run is immediate,
- * so a mistake in the options surfaces where the preset is called.
- */
-function repeat(fx: Composer, times: number, gap: number, step: () => void): void {
-  if (times > 0) step()
-  for (let turn = 1; turn < times; turn++) fx.after(turn * gap, step)
 }
 
 /** クラッカー: a party popper. A tight cone of paper, foil and streamers. */
@@ -60,8 +52,8 @@ export const cannons =
 export const fireworks =
   ({ shells = 6, colors = 'festival', ...options }: FireworksOptions = {}): Choreography =>
   (fx) => {
-    const palette = typeof colors === 'string' ? palettes[colors] : colors
-    const anyColor = (): string => palette[Math.floor(fx.random() * palette.length)]
+    const palette: readonly string[] = typeof colors === 'string' ? palettes[colors] : colors
+    const anyColor = (): string => anyOf(fx, palette)
 
     repeat(fx, shells, 0.32, () => {
       const main = anyColor()

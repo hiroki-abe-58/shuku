@@ -14,7 +14,15 @@ export function createRng(seed: number = (Math.random() * 0x100000000) >>> 0): R
   }
 }
 
-export const between = (rng: Rng, range: Range): number =>
-  range[0] + (range[1] - range[0]) * rng()
+/**
+ * A number from `range`. A range that is one value gives that value, which
+ * matters when it is `Infinity`: infinity less itself is not a number.
+ */
+export const between = (rng: Rng, range: Range): number => {
+  const [from, to] = range
+  // Drawn whatever the range, so that a seeded run takes the same course.
+  const share = rng()
+  return from === to ? from : from + (to - from) * share
+}
 
 export const pick = <T>(rng: Rng, items: ArrayLike<T>): T => items[(rng() * items.length) | 0]

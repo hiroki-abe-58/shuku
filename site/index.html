@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>shuku 祝 — visually rich confetti for the web</title>
+    <title>shuku 祝 — confetti, fireworks and more for the web</title>
     <meta
       name="description"
-      content="Hand-torn confetti that tumbles like paper and flashes like foil. Ragged scraps with bare paper along the tears, 3D flutter physics, four lit materials, streamers and depth of field, in one dependency-free WebGL2 library."
+      content="Hand-torn confetti that tumbles like paper and flashes like foil, and fireworks, sparklers, sky lanterns, balloons and soap bubbles to go with it. 3D flutter physics, lit materials and sparks that trail and split, in one dependency-free WebGL2 library."
     />
-    <meta property="og:title" content="shuku 祝 — visually rich confetti for the web" />
+    <meta property="og:title" content="shuku 祝 — confetti, fireworks and more for the web" />
     <meta
       property="og:description"
-      content="Hand-torn paper, metallic foil, holographic film, glitter and streamers, tumbling in 3D. WebGL2, zero dependencies."
+      content="Hand-torn paper, foil and streamers tumbling in 3D, plus fireworks, sparklers, lanterns, balloons and bubbles. WebGL2, zero dependencies."
     />
     <meta property="og:image" content="https://hiroki-abe-58.github.io/shuku/preview.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -59,7 +59,8 @@
         <p class="lede">
           Every piece is a scrap torn off a sheet by hand: ragged, a little different from the
           next, with bare paper showing along the tears. It glides, stalls and flutters on the way
-          down and catches the light as it turns. One dependency-free WebGL2 library.
+          down and catches the light as it turns. And for when paper is not enough: fireworks,
+          sparklers, sky lanterns, balloons and soap bubbles. One dependency-free WebGL2 library.
         </p>
         <div class="actions">
           <button class="primary" id="celebrate" type="button">Celebrate</button>
@@ -118,13 +119,35 @@
               else you can name: emoji, text, SVG paths and images.
             </p>
           </li>
+          <li>
+            <h3>Fire that behaves like fire</h3>
+            <p>
+              A spark is a point of light with a hot core. What makes fireworks of it is what it
+              leaves behind: embers shed along its path, and the bursts it splits into when it
+              burns out, as many generations deep as you like.
+            </p>
+          </li>
+          <li>
+            <h3>Night on demand</h3>
+            <p>
+              Light needs the dark. A show can dim the page behind it for as long as it lasts, so
+              fireworks read on a white page as well as on a black one.
+            </p>
+          </li>
+          <li>
+            <h3>Things that float</h3>
+            <p>
+              Glossy balloons on strings, soap bubbles with a film that shimmers and pops, and
+              paper lanterns lit from inside, all carried by the same air as the confetti.
+            </p>
+          </li>
         </ul>
       </section>
 
       <section id="presets" aria-labelledby="presets-title">
         <h2 id="presets-title">Presets</h2>
         <p class="section-lede">One call each. Press a card to play it.</p>
-        <div class="cards" id="preset-cards"></div>
+        <div id="preset-groups"></div>
       </section>
 
       <section id="materials" aria-labelledby="materials-title">
@@ -191,12 +214,37 @@ shuku({ shapes: ['🎉', '🥳', '祝'], size: [22, 34] })
 shuku.defineShape('bolt', { path: 'M13 2 4 14h6l-1 8 9-12h-6z' })
 shuku({ shapes: ['bolt', 'star'], materials: 'foil', colors: 'kinpaku' })</code></pre>
 
+        <h3>Fireworks, and things that float</h3>
+        <pre><code data-lang="js">// Shells that climb, burst and fall. The page dims while they play.
+shuku.hanabi({ shells: 9, styles: ['kiku', 'yanagi', 'heart'] })
+
+// Around an element, or wherever the user clicked.
+shuku.kirakira({ origin: button })
+shuku.hearts({ origin: event, shapes: ['👏', '🎉'] })
+
+// Sky lanterns, without the dusk they bring by default.
+shuku.lanterns({ dim: 0 })</code></pre>
+
         <h3>Your own choreography</h3>
         <pre><code data-lang="js">// Bursts, streams and timing, played as one effect with one handle.
 shuku.play((fx) => {
   fx.burst({ origin: { x: 0.2, y: 0.7 }, angle: 60 })
   fx.after(0.25, () => fx.burst({ origin: { x: 0.8, y: 0.7 }, angle: 120 }))
   fx.after(0.6, () => fx.emit({ origin: { x: [0, 1], y: -0.05 }, angle: 270, duration: 2 }))
+})
+
+// Sparks say what they leave behind, and what they turn into.
+shuku.play((fx) => {
+  fx.dim(0.6)
+  fx.sparks({
+    origin: { x: 0.5, y: 0.4 },
+    count: 80,
+    velocity: [300, 420],
+    colors: ['#ffd27a'],
+    trail: { rate: 40 },
+    then: { count: 6, colors: ['#7df9ff'], velocity: [40, 160] },
+  })
+  fx.floaters({ kind: 'lantern', rate: 3, duration: 4 })
 })</code></pre>
 
         <h3>A stage of your own</h3>
@@ -263,6 +311,73 @@ stage.play(presets.sakura({ duration: 10 }))</code></pre>
           </table>
         </div>
 
+        <h3>Spark options</h3>
+        <p>
+          For <code>fx.sparks()</code> inside <code>shuku.play()</code>. A spark is a point of
+          light; <code>trail</code> and <code>then</code> take these same options again, for the
+          sparks it sheds and the ones it bursts into.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>origin</code></td><td><code>{ x: 0.5, y: 0.5 }</code></td><td>Launch position, as for a burst.</td></tr>
+              <tr><td><code>count</code></td><td><code>60</code></td><td>Sparks launched at once. <code>0</code> when a <code>rate</code> is given. In <code>then</code>: <code>12</code>.</td></tr>
+              <tr><td><code>rate</code></td><td><code>0</code></td><td>Sparks per second, for <code>duration</code> seconds (default <code>3</code>). In <code>trail</code>: sparks shed per second, default <code>40</code>.</td></tr>
+              <tr><td><code>angle</code></td><td><code>90</code></td><td>Launch direction in degrees. In <code>trail</code> and <code>then</code> it is measured from the way the parent is flying, and defaults to <code>0</code>: straight on.</td></tr>
+              <tr><td><code>spread</code></td><td><code>360</code></td><td>Width of the launch cone in degrees.</td></tr>
+              <tr><td><code>pattern</code></td><td><code>'cone'</code></td><td><code>'cone'</code> fills the cone evenly. <code>'ring'</code>, <code>'heart'</code> and <code>'star'</code> lay the sparks along an outline that opens as they fly.</td></tr>
+              <tr><td><code>velocity</code></td><td><code>[120, 520]</code></td><td>Launch speed in px/s. A spark comes to rest about <code>velocity / (1.7 × drag)</code> px away.</td></tr>
+              <tr><td><code>inherit</code></td><td><code>0.15</code></td><td>In <code>trail</code> and <code>then</code>: the share of its parent's velocity a spark keeps.</td></tr>
+              <tr><td><code>colors</code></td><td><code>'hanabi'</code></td><td>A palette name or CSS colours. In <code>trail</code> and <code>then</code> the default is the colour of the parent.</td></tr>
+              <tr><td><code>size</code></td><td><code>[2.5, 4]</code></td><td>Diameter in px of the bright core of a spark, or of a whole star or ring.</td></tr>
+              <tr><td><code>lifetime</code></td><td><code>[0.8, 1.4]</code></td><td>Seconds a spark burns.</td></tr>
+              <tr><td><code>gravity</code></td><td><code>0.12</code></td><td>Gravity multiplier. Sparks are light.</td></tr>
+              <tr><td><code>drag</code></td><td><code>1</code></td><td>Air resistance multiplier.</td></tr>
+              <tr><td><code>wind</code></td><td><code>0</code></td><td>Steady horizontal wind in px/s.</td></tr>
+              <tr><td><code>depth</code></td><td><code>0.6</code></td><td>How far the cone opens towards and away from the viewer, 0 to 1.</td></tr>
+              <tr><td><code>look</code></td><td><code>'spark'</code></td><td><code>'spark'</code> a point that streaks as it moves, <code>'star'</code> a four-pointed glint, <code>'ring'</code> a hollow circle.</td></tr>
+              <tr><td><code>glow</code></td><td><code>1</code></td><td>Brightness.</td></tr>
+              <tr><td><code>twinkle</code></td><td><code>0</code></td><td>How strongly it flickers, 0 to 1.</td></tr>
+              <tr><td><code>streak</code></td><td><code>0.035</code></td><td>Seconds of travel it is smeared over, like a long exposure.</td></tr>
+              <tr><td><code>fade</code></td><td><code>0.5</code></td><td>The share of its life spent fading out, or <code>[in, out]</code>.</td></tr>
+              <tr><td><code>grow</code></td><td><code>1</code></td><td>Size at the end of its life, relative to the start.</td></tr>
+              <tr><td><code>trail</code></td><td>none</td><td>Sparks shed along the way: spark options plus <code>rate</code>.</td></tr>
+              <tr><td><code>then</code></td><td>none</td><td>What it bursts into when it burns out: spark options plus <code>count</code>, or a list of them for several bursts at once.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Floater options</h3>
+        <p>
+          For <code>fx.floaters()</code> and the presets <code>balloons</code>, <code>bubbles</code>,
+          <code>lanterns</code> and <code>hearts</code>.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>origin</code></td><td><code>{ x: [0.06, 0.94], y: 1.12 }</code></td><td>Where they start: by default, just below the stage.</td></tr>
+              <tr><td><code>kind</code></td><td><code>'balloon'</code></td><td><code>'balloon'</code>, <code>'bubble'</code>, <code>'lantern'</code>, or <code>'shape'</code> for any shape or emoji. A list mixes them.</td></tr>
+              <tr><td><code>shapes</code></td><td><code>'heart'</code></td><td>What a <code>'shape'</code> is: as for confetti.</td></tr>
+              <tr><td><code>count</code></td><td><code>12</code></td><td>Number released at once. <code>0</code> when a <code>rate</code> is given.</td></tr>
+              <tr><td><code>rate</code></td><td><code>0</code></td><td>Number released per second, for <code>duration</code> seconds (default <code>3</code>).</td></tr>
+              <tr><td><code>size</code></td><td><code>[46, 74]</code></td><td>Width in px.</td></tr>
+              <tr><td><code>colors</code></td><td><code>'festival'</code></td><td>A palette name or CSS colours.</td></tr>
+              <tr><td><code>rise</code></td><td><code>[70, 130]</code></td><td>Speed in px/s at which it rises once the air has taken it.</td></tr>
+              <tr><td><code>angle</code> <code>spread</code> <code>velocity</code> <code>depth</code></td><td><code>90</code> <code>40</code> <code>0</code> <code>0.5</code></td><td>The push it is released with, if any.</td></tr>
+              <tr><td><code>wind</code></td><td><code>0</code></td><td>Steady horizontal wind in px/s.</td></tr>
+              <tr><td><code>turbulence</code></td><td><code>1</code></td><td>Strength of the gusts that carry it.</td></tr>
+              <tr><td><code>sway</code></td><td><code>1</code></td><td>How far it weaves from side to side on its own.</td></tr>
+              <tr><td><code>lifetime</code></td><td><code>30</code></td><td>Seconds before it goes, if it has not left the stage first: a bubble pops, the others fade.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
         <h3>Stage options</h3>
         <p>
           For <code>createStage(options)</code>, or <code>shuku.configure(options)</code> to change
@@ -281,6 +396,8 @@ stage.play(presets.sakura({ duration: 10 }))</code></pre>
               <tr><td><code>motionBlur</code></td><td><code>1</code></td><td>Streaking of fast pieces, or <code>false</code>.</td></tr>
               <tr><td><code>maxPieces</code></td><td><code>4000</code></td><td>Upper bound on live pieces.</td></tr>
               <tr><td><code>maxRibbons</code></td><td><code>160</code></td><td>Upper bound on live streamers.</td></tr>
+              <tr><td><code>maxSparks</code></td><td><code>12000</code></td><td>Upper bound on live sparks, the embers of their trails included.</td></tr>
+              <tr><td><code>maxFloaters</code></td><td><code>240</code></td><td>Upper bound on live balloons, bubbles, lanterns and floating shapes.</td></tr>
               <tr><td><code>pixelRatio</code></td><td>up to 2</td><td>Backing-store scale.</td></tr>
               <tr><td><code>zIndex</code></td><td><code>2147483000</code></td><td>z-index of the overlay canvas.</td></tr>
               <tr><td><code>reducedMotion</code></td><td><code>'respect'</code></td><td>Skip effects for users who prefer reduced motion, or <code>'ignore'</code>.</td></tr>
@@ -298,8 +415,11 @@ stage.play(presets.sakura({ duration: 10 }))</code></pre>
             <tbody>
               <tr><td><code>shuku(options)</code></td><td>A burst on the shared stage. Returns a handle: <code>{ stop(), done }</code>.</td></tr>
               <tr><td><code>shuku.emit(options)</code></td><td>A steady stream.</td></tr>
-              <tr><td><code>shuku.popper()</code> <code>cannons()</code> <code>fireworks()</code> <code>rain()</code> <code>fountain()</code> <code>sakura()</code> <code>kinpaku()</code></td><td>The presets. Each takes the options of a burst or a stream to override its own.</td></tr>
-              <tr><td><code>shuku.play(choreography)</code></td><td>Runs bursts, streams and timers as a single effect.</td></tr>
+              <tr><td><code>shuku.popper()</code> <code>cannons()</code> <code>fireworks()</code> <code>rain()</code> <code>fountain()</code> <code>sakura()</code> <code>kinpaku()</code></td><td>The paper presets. Each takes the options of a burst or a stream to override its own.</td></tr>
+              <tr><td><code>shuku.hanabi()</code> <code>senko()</code> <code>sparkler()</code> <code>pyro()</code> <code>niagara()</code> <code>comets()</code> <code>kirakira()</code></td><td>The presets of light. Each has a few options of its own, such as <code>shells</code>, <code>styles</code>, <code>origin</code>, <code>scale</code>, <code>duration</code>, <code>colors</code> and <code>dim</code>.</td></tr>
+              <tr><td><code>shuku.balloons()</code> <code>bubbles()</code> <code>lanterns()</code> <code>hearts()</code></td><td>The presets of air. Each takes floater options to override its own.</td></tr>
+              <tr><td><code>shuku.play(choreography)</code></td><td>Runs bursts, streams and timers as a single effect. The choreography is handed <code>fx</code>, with <code>burst</code>, <code>emit</code>, <code>sparks</code>, <code>floaters</code>, <code>dim</code>, <code>after</code>, <code>random</code>, <code>width</code> and <code>height</code>.</td></tr>
+              <tr><td><code>fx.dim(amount)</code></td><td>Darkens the page behind the stage, 0 to 1, for as long as the effect lasts.</td></tr>
               <tr><td><code>shuku.clear()</code></td><td>Removes everything at once.</td></tr>
               <tr><td><code>shuku.defineShape(name, source)</code></td><td>Registers a shape from <code>{ path }</code>, <code>{ text }</code> or <code>{ image }</code>.</td></tr>
               <tr><td><code>createStage(options)</code></td><td>A separate stage with <code>burst</code>, <code>emit</code>, <code>play</code>, <code>clear</code>, <code>pause</code>, <code>resume</code>, <code>step</code> and <code>destroy</code>.</td></tr>

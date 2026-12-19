@@ -1,5 +1,6 @@
 import { GRAVITY, air, sampleAir } from './air'
 import { CAMERA_DISTANCE, FAR_LIMIT, NEAR_FADE, NEAR_LIMIT } from './camera'
+import type { Viewport } from './launch'
 import { smoothstep } from './math'
 import type { Rng } from './random'
 
@@ -68,11 +69,6 @@ const SWAY_SIDEWAYS = 0.5
 const FADE_OUT = 0.6
 const EXIT_MARGIN = 48
 const DEPTH_BUCKETS = 1024
-
-export interface Viewport {
-  readonly width: number
-  readonly height: number
-}
 
 /** Fixed-capacity pool of pieces, stored as one flat array for cache-friendly stepping. */
 export class PieceStore {

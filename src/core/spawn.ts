@@ -1,9 +1,10 @@
-import { perspectiveScale } from './camera'
 import type { Rgb } from './color'
+import type { Launch, Viewport } from './launch'
+import { launch, sampleLaunch } from './launch'
 import { FLIGHT } from './materials'
 import type { Range } from './math'
 import * as P from './pieces'
-import type { PieceStore, Viewport } from './pieces'
+import type { PieceStore } from './pieces'
 import type { Rng } from './random'
 import { between, pick } from './random'
 import * as R from './ribbons'
@@ -11,15 +12,7 @@ import type { RibbonStore } from './ribbons'
 import type { Shape } from '../shapes/registry'
 
 /** Spawn options with every default applied and every unit converted. */
-export interface SpawnSpec {
-  /** Launch volume in stage pixels: `x` and `y` as it appears on screen, `z` its depth. */
-  x: Range
-  y: Range
-  z: Range
-  /** Radians, measured anticlockwise from the +x axis as seen on screen. */
-  angle: number
-  spread: number
-  velocity: Range
+export interface SpawnSpec extends Launch {
   size: Range
   colors: readonly Rgb[]
   /** One entry per shape asked for, each listing the variants of that shape. */
@@ -31,7 +24,6 @@ export interface SpawnSpec {
   wind: number
   turbulence: number
   spin: number
-  depth: number
   lifetime: number
   ribbonLength: Range
   ribbonWidth: Range
@@ -46,34 +38,11 @@ const HEFT: Range = [0.8, 1.25]
 const LAUNCH_SPIN: Range = [6, 26]
 /** How fast, in rad/s, a falling piece circles as it spirals down. */
 const SWAY_RATE: Range = [1.2, 3.8]
-/** The cone never opens further than this towards the viewer, however wide the spread. */
-const MAX_DEPTH_SPREAD = 2.2
 /** Dye lots vary: each piece is tinted slightly lighter or darker. */
 const SHADE: Range = [0.93, 1.05]
 const LIFE_JITTER: Range = [0.85, 1.15]
 /** Streamers leave the cannon faster than loose paper. */
 const RIBBON_SPEED = 1.15
-
-const launch = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }
-
-/** Picks a start position and velocity inside the spec's launch volume and cone. */
-function sampleLaunch(spec: SpawnSpec, rng: Rng, view: Viewport, speedScale: number): void {
-  const heading = spec.angle + (rng() - 0.5) * spec.spread
-  const lean = (rng() - 0.5) * Math.min(spec.spread, MAX_DEPTH_SPREAD) * spec.depth
-  const speed = between(rng, spec.velocity) * speedScale
-  const flat = Math.cos(lean) * speed
-  const screenX = between(rng, spec.x)
-  const screenY = between(rng, spec.y)
-  launch.z = between(rng, spec.z)
-  // Perspective draws distant things nearer the middle. Undoing it here puts a
-  // far layer just as far off the edge of the stage as a near one.
-  const outward = 1 / perspectiveScale(launch.z)
-  launch.x = view.width / 2 + (screenX - view.width / 2) * outward
-  launch.y = view.height / 2 + (screenY - view.height / 2) * outward
-  launch.vx = Math.cos(heading) * flat
-  launch.vy = -Math.sin(heading) * flat
-  launch.vz = Math.sin(lean) * speed
-}
 
 /** Adds one piece. Returns false when the pool is full. */
 export function spawnPiece(
