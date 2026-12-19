@@ -39,38 +39,6 @@ const vec3 KEY = ${vec3(KEY_LIGHT)};
 const vec3 FILL = ${vec3(FILL_LIGHT)};
 `
 
-/**
- * Shadows are not projected onto a real plane: that would fling them across
- * the page. They are nudged away from the key light and blurred, more so the
- * closer a piece is to the viewer, like the drop shadow of a raised card.
- */
-const SHADOW = /* glsl */ `
-uniform float uPass;
-uniform float uShadow;
-
-// Blur is the mip level a shape is sampled at. Beyond this one a shape would
-// bleed past the margin of its tile and show the square it is drawn on.
-const float MAX_BLUR = 5.0;
-
-float shadowHeight(float z) {
-  return clamp(z + 220.0, 0.0, 700.0);
-}
-
-vec4 castShadow(vec4 clip, float height) {
-  vec2 offset = normalize(-KEY.xy) * (3.0 + height * 0.028);
-  clip.xy += offset / (uView * 0.5) * vec2(1.0, -1.0) * clip.w;
-  return clip;
-}
-
-float shadowBlur(float height) {
-  return 3.8 + height * 0.0018;
-}
-
-float shadowStrength(float height) {
-  return uShadow * (1.0 - 0.6 * smoothstep(0.0, 700.0, height));
-}
-`
-
 const LIGHTING = /* glsl */ `
 vec2 hash21(float p) {
   vec3 p3 = fract(vec3(p) * vec3(0.1031, 0.1030, 0.0973));
@@ -158,10 +126,12 @@ layout(location = 5) in vec4 iMotion; // velocity, tint flag
 export const PIECE_VERTEX = /* glsl */ `${HEADER}
 ${PIECE_ATTRIBUTES}
 ${CAMERA}
-${LIGHTS}
-${SHADOW}
 uniform float uDof;
 uniform float uShutter;
+
+// Blur is the mip level a shape is sampled at. Beyond this one a shape would
+// bleed past the margin of its tile and show the square it is drawn on.
+const float MAX_BLUR = 5.0;
 
 out vec2 vUv;
 out vec3 vView;
@@ -191,15 +161,7 @@ void main() {
   float blur = min(abs(depth) * uDof * 10.0, MAX_BLUR);
   alpha *= mix(1.0, 0.8, smoothstep(3.0, MAX_BLUR, blur));
 
-  vec4 clip = project(world);
-  if (uPass > 0.5) {
-    float height = shadowHeight(center.z);
-    clip = castShadow(clip, height);
-    blur = min(max(blur, shadowBlur(height)), MAX_BLUR);
-    alpha *= shadowStrength(height);
-  }
-
-  gl_Position = clip;
+  gl_Position = project(world);
   vUv = aCorner * 0.5 + 0.5;
   vView = viewDirection(world);
   vNormal = cross(axisX, axisY);
@@ -215,7 +177,9 @@ void main() {
 
 export const PIECE_FRAGMENT = /* glsl */ `${HEADER}
 uniform sampler2DArray uTiles;
-uniform float uPass;
+
+// The core of a sheet, where a tear has taken the dyed face off it.
+const vec3 CORE = vec3(0.97, 0.96, 0.93);
 
 in vec2 vUv;
 in vec3 vView;
@@ -237,13 +201,12 @@ void main() {
   vec4 tile = textureLod(uTiles, vec3(vUv, vInfo.x), max(sharp, vOptics.x));
   float alpha = tile.a * vColor.a;
   if (alpha < 0.003) discard;
-  if (uPass > 0.5) {
-    outColor = vec4(0.0, 0.0, 0.0, alpha);
-    return;
-  }
 
-  // Tinted shapes are a mask filled with the piece colour; others keep their own.
-  vec3 base = mix(tile.rgb / max(tile.a, 1e-4), vColor.rgb, vInfo.w);
+  // A tinted shape is a map of its dye: white takes the piece colour and black
+  // is bare paper. Other shapes keep their own colours.
+  vec3 own = tile.rgb / max(tile.a, 1e-4);
+  vec3 base = mix(own, vColor.rgb, vInfo.w);
+  float bare = (1.0 - own.r) * vInfo.w;
   vec3 view = normalize(vView);
   bool back = dot(vNormal, view) < 0.0;
 
@@ -254,6 +217,10 @@ void main() {
   if (back) normal = -normal;
 
   vec3 color = shade(base, vInfo.y, normal, vAxisX, vAxisY, view, st, st * vFacets, vInfo.z, back);
+  // Whatever the finish of the face, the core under it is plain paper.
+  if (bare > 0.01) {
+    color = mix(color, shade(CORE, 0.0, normal, vAxisX, vAxisY, view, st, st, vInfo.z, back), bare);
+  }
   outColor = vec4(clamp(color * vOptics.y, 0.0, 1.0) * alpha, alpha);
 }
 `
@@ -321,8 +288,6 @@ layout(location = 3) in vec2 aUv;    // along, across: both 0..1
 layout(location = 4) in vec4 aColor; // rgb, alpha
 layout(location = 5) in vec4 aInfo;  // material, seed, length and width in glitter facets
 ${CAMERA}
-${LIGHTS}
-${SHADOW}
 uniform float uDof;
 
 out vec2 vUv;
@@ -335,31 +300,21 @@ flat out float vSoft; // extra edge softness, as a fraction of the width
 
 void main() {
   float depth = aPosition.z / uCamera;
-  float soft = abs(depth) * uDof * 0.7;
-  float alpha = aColor.a;
 
-  vec4 clip = project(aPosition);
-  if (uPass > 0.5 && uPass < 1.5) {
-    // Shadow pass.
-    float height = shadowHeight(aPosition.z);
-    clip = castShadow(clip, height);
-    soft += 0.3 + height * 0.0006;
-    alpha *= shadowStrength(height);
-  }
-
-  gl_Position = clip;
+  gl_Position = project(aPosition);
   vUv = aUv;
   vView = viewDirection(aPosition);
   vTangent = aTangent;
   vSide = aSide;
-  vColor = vec4(aColor.rgb * mix(1.0, 0.8, clamp(-depth, 0.0, 1.0)), alpha);
+  vColor = vec4(aColor.rgb * mix(1.0, 0.8, clamp(-depth, 0.0, 1.0)), aColor.a);
   vInfo = aInfo;
-  vSoft = soft;
+  vSoft = abs(depth) * uDof * 0.7;
 }
 `
 
 export const RIBBON_FRAGMENT = /* glsl */ `${HEADER}
-uniform float uPass;
+// Above 0.5 the strip writes depth where it is solid, and no colour.
+uniform float uDepthOnly;
 
 in vec2 vUv;
 in vec3 vView;
@@ -381,15 +336,10 @@ void main() {
     * smoothstep(0.0, edge, across) * smoothstep(0.0, edge, 1.0 - across)
     * smoothstep(0.0, tip, vUv.x) * smoothstep(0.0, tip, 1.0 - vUv.x);
   if (alpha < 0.003) discard;
-  if (uPass > 1.5) {
-    // Depth pass: only the solid part of the strip may hide what lies behind it.
+  if (uDepthOnly > 0.5) {
+    // Only the solid part of the strip may hide what lies behind it.
     if (alpha < 0.5) discard;
     outColor = vec4(0.0);
-    return;
-  }
-  if (uPass > 0.5) {
-    // Shadow pass.
-    outColor = vec4(0.0, 0.0, 0.0, alpha);
     return;
   }
 

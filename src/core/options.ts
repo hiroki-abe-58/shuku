@@ -27,9 +27,9 @@ const SPAWN_DEFAULTS = {
   angle: 90,
   spread: 70,
   velocity: [500, 2100],
-  size: [10, 18],
+  size: [12, 22],
   colors: 'festival',
-  shapes: ['rect', 'rect', 'square', 'circle', 'strip'],
+  shapes: ['torn', 'torn', 'torn', 'sliver'],
   materials: ['paper', 'paper', 'foil'],
   gravity: 1,
   drag: 1,
@@ -113,7 +113,6 @@ export interface StageSettings {
   maxPieces: number
   maxRibbons: number
   pixelRatio: number | undefined
-  shadows: number
   glints: number
   depthOfField: number
   motionBlur: number
@@ -131,7 +130,6 @@ export function resolveStage(options: StageOptions): StageSettings {
     maxPieces: Math.max(1, Math.floor(options.maxPieces ?? 4000)),
     maxRibbons: Math.max(1, Math.floor(options.maxRibbons ?? 160)),
     pixelRatio: options.pixelRatio,
-    shadows: level(options.shadows, 0.22),
     glints: level(options.glints, 1),
     depthOfField: level(options.depthOfField, 1),
     motionBlur: level(options.motionBlur, 1),

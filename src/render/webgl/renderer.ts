@@ -26,12 +26,6 @@ const RIBBON_INDICES = (R.RIBBON_NODES - 1) * 6
 const SHUTTER = 0.011
 const MIN_TILE_LAYERS = 16
 
-// Values of the shaders' uPass.
-const COLOR_PASS = 0
-const SHADOW_PASS = 1
-/** Streamers only: writes depth where the strip is solid, and no colour. */
-const DEPTH_PASS = 2
-
 interface Program {
   readonly handle: WebGLProgram
   readonly uniforms: Readonly<Record<string, WebGLUniformLocation>>
@@ -106,7 +100,7 @@ interface Resources {
 /**
  * Draws pieces as instanced, lit, textured quads and streamers as a lit
  * triangle strip. Every shape lives in one layer of an array texture; its mip
- * chain doubles as a cheap blur for depth of field and shadows.
+ * chain doubles as a cheap blur for depth of field.
  */
 export class WebGLRenderer implements Renderer {
   /** Returns null when WebGL2 is unavailable, so the caller can fall back. */
@@ -171,28 +165,20 @@ export class WebGLRenderer implements Renderer {
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
-    if (settings.shadows > 0) {
-      gl.disable(gl.DEPTH_TEST)
-      gl.depthMask(false)
-      this.drawRibbons(resources, frame, ribbons, SHADOW_PASS)
-      this.drawPieces(resources, frame, pieces, SHADOW_PASS)
-    }
-
     // Streamers and pieces are not sorted together. The solid part of every
     // streamer goes into the depth buffer first, and everything coloured is
     // then tested against it. Soft edges and fading streamers stay out of the
     // depth buffer, so they never hide what should show through them.
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
-    gl.depthMask(true)
     gl.colorMask(false, false, false, false)
-    this.drawRibbons(resources, frame, ribbons, DEPTH_PASS)
+    this.drawRibbons(resources, frame, ribbons, true)
     gl.colorMask(true, true, true, true)
     gl.depthMask(false)
-    this.drawRibbons(resources, frame, ribbons, COLOR_PASS)
+    this.drawRibbons(resources, frame, ribbons, false)
 
     // Pieces arrive sorted far to near and blend over one another.
-    this.drawPieces(resources, frame, pieces, COLOR_PASS)
+    this.drawPieces(resources, frame, pieces)
 
     if (settings.glints > 0) {
       gl.disable(gl.DEPTH_TEST)
@@ -403,17 +389,15 @@ export class WebGLRenderer implements Renderer {
     gl.uniform1f(uniforms.uCamera, CAMERA_DISTANCE)
     // Uniforms a program does not declare have no location; setting them is a no-op.
     gl.uniform1f(uniforms.uDof ?? null, settings.depthOfField)
-    gl.uniform1f(uniforms.uShadow ?? null, settings.shadows)
     gl.uniform1f(uniforms.uShutter ?? null, settings.motionBlur * SHUTTER)
     gl.uniform1f(uniforms.uGlint ?? null, settings.glints)
     return uniforms
   }
 
-  private drawPieces(resources: Resources, frame: Frame, count: number, pass: number): void {
+  private drawPieces(resources: Resources, frame: Frame, count: number): void {
     if (count === 0) return
     const { gl } = this
     const uniforms = this.use(resources.pieceProgram, frame)
-    gl.uniform1f(uniforms.uPass, pass)
     gl.uniform1i(uniforms.uTiles, 0)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, resources.tiles)
@@ -429,11 +413,11 @@ export class WebGLRenderer implements Renderer {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
   }
 
-  private drawRibbons(resources: Resources, frame: Frame, count: number, pass: number): void {
+  private drawRibbons(resources: Resources, frame: Frame, count: number, depthOnly: boolean): void {
     if (count === 0) return
     const { gl } = this
     const uniforms = this.use(resources.ribbonProgram, frame)
-    gl.uniform1f(uniforms.uPass, pass)
+    gl.uniform1f(uniforms.uDepthOnly, depthOnly ? 1 : 0)
     gl.bindVertexArray(resources.ribbonArray)
     gl.drawElements(gl.TRIANGLES, count * RIBBON_INDICES, gl.UNSIGNED_INT, 0)
   }

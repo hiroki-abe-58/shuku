@@ -76,7 +76,8 @@ function faceColor(r: number, g: number, b: number, material: number, nx: number
 
 /**
  * The fallback for browsers without WebGL2. Pieces still tumble in 3D and are
- * lit, but each face is one flat colour, and there is no blur, shadow or glint.
+ * lit, but each face is one flat colour: there is no blur, no glint, and a torn
+ * piece keeps its outline but not the bare paper along it.
  */
 export class Canvas2DRenderer implements Renderer {
   private readonly ctx: CanvasRenderingContext2D
