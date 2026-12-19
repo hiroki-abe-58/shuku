@@ -48,7 +48,13 @@ interface PresetCard {
   run(card: HTMLElement): Handle
 }
 
-const PRESETS: readonly PresetCard[] = [
+interface PresetGroup {
+  title: string
+  note: string
+  presets: readonly PresetCard[]
+}
+
+const PAPER: readonly PresetCard[] = [
   {
     title: 'Burst',
     kana: '祝',
@@ -107,18 +113,122 @@ const PRESETS: readonly PresetCard[] = [
   },
 ]
 
-const presetCards = $('#preset-cards')
-for (const preset of PRESETS) {
-  const card = document.createElement('button')
-  card.type = 'button'
-  card.className = 'card'
-  card.innerHTML = `
-    <span class="kana" lang="ja">${preset.kana}</span>
-    <span class="title">${preset.title}</span>
-    <span class="note">${preset.note}</span>
-    <code>${preset.code}</code>`
-  card.addEventListener('click', () => preset.run(card))
-  presetCards.append(card)
+const LIGHT: readonly PresetCard[] = [
+  {
+    title: 'Hanabi',
+    kana: '打ち上げ花火',
+    note: 'Shells climb and burst: chrysanthemums, peonies, willows, hearts.',
+    code: 'shuku.hanabi()',
+    run: () => shuku.hanabi(),
+  },
+  {
+    title: 'Senko hanabi',
+    kana: '線香花火',
+    note: 'A bead of fire whose sparks fork like pine needles, then droop and scatter.',
+    code: 'shuku.senko()',
+    run: (card) => shuku.senko({ origin: card }),
+  },
+  {
+    title: 'Sparkler',
+    kana: '手持ち花火',
+    note: 'A hard white point spitting crackling sparks.',
+    code: 'shuku.sparkler()',
+    run: (card) => shuku.sparkler({ origin: card }),
+  },
+  {
+    title: 'Pyro',
+    kana: '噴出花火',
+    note: 'Jets of sparks from the floor, as on a stage.',
+    code: 'shuku.pyro()',
+    run: () => shuku.pyro(),
+  },
+  {
+    title: 'Niagara',
+    kana: 'ナイアガラ',
+    note: 'A waterfall of fire pouring off a wire across the top.',
+    code: 'shuku.niagara()',
+    run: () => shuku.niagara(),
+  },
+  {
+    title: 'Shooting stars',
+    kana: '流れ星',
+    note: 'Bright heads cross the sky, shedding glitter.',
+    code: 'shuku.comets()',
+    run: () => shuku.comets(),
+  },
+  {
+    title: 'Glints',
+    kana: 'きらきら',
+    note: 'Four-pointed stars winking around one spot, or all over.',
+    code: 'shuku.kirakira()',
+    run: (card) => shuku.kirakira({ origin: card }),
+  },
+]
+
+const AIR: readonly PresetCard[] = [
+  {
+    title: 'Balloons',
+    kana: '風船',
+    note: 'Glossy balloons let go below the stage, strings trailing.',
+    code: 'shuku.balloons()',
+    run: () => shuku.balloons(),
+  },
+  {
+    title: 'Soap bubbles',
+    kana: 'シャボン玉',
+    note: 'Iridescent film that wobbles, drifts and pops.',
+    code: 'shuku.bubbles()',
+    run: () => shuku.bubbles(),
+  },
+  {
+    title: 'Sky lanterns',
+    kana: '天灯',
+    note: 'Paper lanterns rising into the dark, each with a flame inside.',
+    code: 'shuku.lanterns()',
+    run: () => shuku.lanterns(),
+  },
+  {
+    title: 'Hearts',
+    kana: 'ハート',
+    note: 'Reactions floating up from one spot. Any shape or emoji will do.',
+    code: 'shuku.hearts()',
+    run: (card) => shuku.hearts({ origin: card }),
+  },
+]
+
+const PRESET_GROUPS: readonly PresetGroup[] = [
+  { title: 'Paper', note: 'Confetti and streamers, lit as they tumble.', presets: PAPER },
+  {
+    title: 'Light',
+    note: 'Sparks that leave trails and split as they burn out. Fire dims the page while it plays, so it shows on white too.',
+    presets: LIGHT,
+  },
+  { title: 'Air', note: 'Things lighter than air, carried by the same wind as the paper.', presets: AIR },
+]
+
+const presetGroups = $('#preset-groups')
+for (const group of PRESET_GROUPS) {
+  const heading = document.createElement('h3')
+  heading.textContent = group.title
+  const note = document.createElement('p')
+  note.className = 'group-note'
+  note.textContent = group.note
+  const cards = document.createElement('div')
+  cards.className = 'cards'
+
+  for (const preset of group.presets) {
+    const card = document.createElement('button')
+    card.type = 'button'
+    card.className = 'card'
+    card.innerHTML = `
+      <span class="kana" lang="ja">${preset.kana}</span>
+      <span class="title">${preset.title}</span>
+      <span class="note">${preset.note}</span>
+      <code>${preset.code}</code>`
+    card.addEventListener('click', () => preset.run(card))
+    cards.append(card)
+  }
+  presetGroups.append(heading, note, cards)
 }
 
 // --- Materials ---------------------------------------------------------------
