@@ -288,6 +288,13 @@ export function resolveStage(options: StageOptions): StageSettings {
   }
 }
 
+/**
+ * How many to launch at once: the `count` asked for, or else `fallback`, or
+ * none when a `rate` was given, a rate of zero included.
+ */
+export const countAtOnce = (options: { count?: number; rate?: number }, fallback: number): number =>
+  Math.floor(options.count ?? (options.rate === undefined ? fallback : 0))
+
 /** Drops `undefined` entries so that `{ spread: undefined }` does not erase a default. */
 export function definedOnly<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as Partial<T>

@@ -178,6 +178,14 @@ describe('presets of light', () => {
     }
   })
 
+  it('senko and sparkler refuse a burn that never ends', () => {
+    // The point of fire at their heart is a single spark, which would never burn out.
+    for (const preset of [senko, sparkler]) {
+      expect(() => record(preset({ duration: Infinity }))).toThrow(/needs a finite duration/)
+      expect(() => record(preset({ duration: Number.NaN }))).toThrow(/needs a finite duration/)
+    }
+  })
+
   it('scale with the options that size them', () => {
     const small = record(sparkler({ scale: 0.5 })).sparks
     const large = record(sparkler({ scale: 2 })).sparks

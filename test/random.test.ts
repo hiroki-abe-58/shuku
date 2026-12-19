@@ -29,6 +29,17 @@ describe('between', () => {
     expect(between(() => 0, [10, 20])).toBe(10)
     expect(between(() => 0.5, [10, 20])).toBe(15)
   })
+
+  it('gives the one value of a range that is one value, infinity included', () => {
+    expect(between(() => 0.5, [4, 4])).toBe(4)
+    expect(between(() => 0.5, [Infinity, Infinity])).toBe(Infinity)
+  })
+
+  it('draws a number whatever the range, so that a seeded run takes the same course', () => {
+    let drawn = 0
+    between(() => drawn++, [4, 4])
+    expect(drawn).toBe(1)
+  })
 })
 
 describe('pick', () => {

@@ -8,12 +8,20 @@ type Colors = PaletteName | readonly string[]
 
 const scaled = (range: Range, factor: number): Range => [range[0] * factor, range[1] * factor]
 
+/**
+ * The point of fire at the heart of a senko or a sparkler is one spark that
+ * lasts as long as the whole burn, so the burn has to end.
+ */
+function mustEnd(preset: string, duration: number): void {
+  if (!Number.isFinite(duration)) throw new TypeError(`shuku: ${preset} needs a finite duration`)
+}
+
 export interface SenkoOptions {
   /** Where the bead hangs. Default `{ x: 0.5, y: 0.42 }`. */
   origin?: Origin
   /** Size of the whole thing. Default `1`. */
   scale?: number
-  /** Seconds from lighting it to the bead dropping. Default `8`. */
+  /** Seconds from lighting it to the bead dropping, which must be finite. Default `8`. */
   duration?: number
   /** Default `'hinoko'`. */
   colors?: Colors
@@ -29,6 +37,7 @@ export interface SenkoOptions {
 export const senko =
   ({ origin = { x: 0.5, y: 0.42 }, scale = 1, duration = 8, colors = 'hinoko', dim = 0.6 }: SenkoOptions = {}): Choreography =>
   (fx) => {
+    mustEnd('senko', duration)
     fx.dim(dim)
     /** A stream of sparks from the bead, over a share of the whole burn. */
     const stage = (from: number, to: number, sparks: SparksOptions): void =>
@@ -102,7 +111,7 @@ export interface SparklerOptions {
   origin?: Origin
   /** Size of the whole thing. Default `1`. */
   scale?: number
-  /** Seconds it burns. Default `3`. */
+  /** Seconds it burns, which must be finite. Default `3`. */
   duration?: number
   /** Default `'hinoko'`. */
   colors?: Colors
@@ -114,6 +123,7 @@ export interface SparklerOptions {
 export const sparkler =
   ({ origin = { x: 0.5, y: 0.5 }, scale = 1, duration = 3, colors = 'hinoko', dim = 0.5 }: SparklerOptions = {}): Choreography =>
   (fx) => {
+    mustEnd('sparkler', duration)
     fx.dim(dim)
     const flying: SparksOptions = {
       origin,

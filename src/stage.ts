@@ -1,6 +1,6 @@
 import type { Area } from './core/launch'
 import type { StageSettings } from './core/options'
-import { resolveFloaters, resolveOrigin, resolveSparks, resolveSpawn, resolveStage } from './core/options'
+import { countAtOnce, resolveFloaters, resolveOrigin, resolveSparks, resolveSpawn, resolveStage } from './core/options'
 import { createRng } from './core/random'
 import { Scene } from './core/scene'
 import type { SpawnSpec } from './core/spawn'
@@ -90,7 +90,7 @@ export class Stage {
           effect,
           resolveSparks(options),
           this.area(options.origin ?? SPARKS_ORIGIN),
-          Math.floor(options.count ?? (options.rate ? 0 : 60)),
+          countAtOnce(options, 60),
           options.rate ?? 0,
           options.duration ?? 3,
         ),
@@ -98,7 +98,7 @@ export class Stage {
         scene.float(
           effect,
           resolveFloaters(options, this.area(options.origin ?? FLOATERS_ORIGIN)),
-          Math.floor(options.count ?? (options.rate ? 0 : 12)),
+          countAtOnce(options, 12),
           options.rate ?? 0,
           options.duration ?? 3,
         ),

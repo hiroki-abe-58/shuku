@@ -227,6 +227,21 @@ describe('stepSparks', () => {
     }
   })
 
+  it('gives up its own place to what it splits into when the pool is full', () => {
+    const { store, rng } = launch({ lifetime: [0.1, 0.1], then: { count: 1, lifetime: [60, 60] } }, 1, 1)
+    const { log } = run(store, rng, 0.2)
+    expect(log).toEqual([`born ${EFFECT} 1`, `died ${EFFECT}`])
+    expect(store.count).toBe(1)
+  })
+
+  it('burns for ever when its lifetime is infinite, at full brightness', () => {
+    const { store, rng } = launch({ velocity: 0, gravity: 0, lifetime: Infinity, glow: 1.5 }, 1)
+    expect(store.data[S.LIFE]).toBe(Infinity)
+    expect(run(store, rng, 5).died).toBe(0)
+    expect(store.data[S.GLOW]).toBeCloseTo(1.5, 5)
+    expect(store.data[S.SPAN]).toBe(store.data[S.SIZE])
+  })
+
   it('aims the children of a moving spark along its flight', () => {
     const { store, rng } = launch(
       {

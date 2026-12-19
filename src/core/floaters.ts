@@ -103,11 +103,11 @@ export class FloaterStore {
   readonly data: Float32Array
   count = 0
 
-  private readonly order: Uint16Array
+  private readonly order: Uint32Array
 
   constructor(readonly capacity: number) {
     this.data = new Float32Array(capacity * FLOATER_STRIDE)
-    this.order = new Uint16Array(capacity)
+    this.order = new Uint32Array(capacity)
   }
 
   /** Reserves a zeroed slot and returns its offset into `data`, or -1 when the pool is full. */
@@ -131,7 +131,7 @@ export class FloaterStore {
   }
 
   /** Floater indices ordered far to near, for back-to-front drawing. */
-  depthOrder(): Uint16Array {
+  depthOrder(): Uint32Array {
     const { data } = this
     const order = this.order.subarray(0, this.count)
     for (let i = 0; i < order.length; i++) order[i] = i

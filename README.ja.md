@@ -128,6 +128,9 @@ show.stop()       // 発射だけを止める。舞っているピースは最�
 `dim: 0` を渡してください。`kirakira` だけは例外で、白いページでも見える濃い金色を使うため、
 既定では暗くしません。
 
+`senko` と `sparkler` は決まった時間だけ燃えるので、`duration` は有限の値にしてください。
+`pyro` `niagara` `kirakira` は `duration: Infinity` を渡すと `stop()` まで続きます。
+
 以前からある `shuku.fireworks()` はそのまま残っていて、こちらは紙でできています（箔と
 グリッターの玉）。光でできているのが `hanabi` です。
 

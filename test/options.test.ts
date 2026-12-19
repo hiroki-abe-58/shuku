@@ -3,7 +3,7 @@ import { GRAVITY } from '../src/core/air'
 import { DEG } from '../src/core/math'
 import type { Area } from '../src/core/launch'
 import type { StageRect } from '../src/core/options'
-import { resolveOrigin, resolveSparks, resolveSpawn, resolveStage } from '../src/core/options'
+import { countAtOnce, resolveOrigin, resolveSparks, resolveSpawn, resolveStage } from '../src/core/options'
 import { SPARK_DRAG, SPARK_LOOKS } from '../src/core/sparks'
 import { palettes } from '../src/palettes'
 import type { PaletteName } from '../src/types'
@@ -163,5 +163,18 @@ describe('resolveSparks', () => {
   it('rejects a look or a pattern it does not know', () => {
     expect(() => resolveSparks({ look: 'blob' as never })).toThrow(/unknown spark look/)
     expect(() => resolveSparks({ then: { pattern: 'spiral' as never } })).toThrow(/unknown spark pattern/)
+  })
+})
+
+describe('countAtOnce', () => {
+  it('launches the default number when neither a count nor a rate is given', () => {
+    expect(countAtOnce({}, 60)).toBe(60)
+    expect(countAtOnce({ count: 7.9 }, 60)).toBe(7)
+  })
+
+  it('launches none at once when a rate is given, a rate of zero included', () => {
+    expect(countAtOnce({ rate: 30 }, 60)).toBe(0)
+    expect(countAtOnce({ rate: 0 }, 60)).toBe(0)
+    expect(countAtOnce({ rate: 30, count: 5 }, 60)).toBe(5)
   })
 })

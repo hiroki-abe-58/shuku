@@ -324,14 +324,14 @@ export function stepSparks(
     const life = d[o + LIFE]
 
     if (age >= life) {
-      if (kind.splits.length > 0) {
-        launchFrom(d, o)
-        let children = 0
-        for (const split of kind.splits) children += scatter(store, split.kind, split.count, rng, effect)
-        born(effect, children)
-      }
-      died(effect)
+      const { splits } = kind
+      if (splits.length > 0) launchFrom(d, o)
+      // Its place is given up first, so that a full pool still has room for what it turns into.
       store.remove(i)
+      let children = 0
+      for (const split of splits) children += scatter(store, split.kind, split.count, rng, effect)
+      if (children > 0) born(effect, children)
+      died(effect)
       continue
     }
 

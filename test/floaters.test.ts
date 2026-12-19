@@ -63,6 +63,14 @@ describe('floaters', () => {
     expect(store.count).toBe(0)
   })
 
+  it('stay until they leave the stage when their lifetime is infinite', () => {
+    const { store } = release({ kind: 'balloon', rise: [0, 0], lifetime: Infinity })
+    expect(store.data[F.LIFE]).toBe(Infinity)
+    expect(run(store, 5)).toEqual([])
+    expect(store.data[F.EXIT]).toBe(0)
+    expect(store.data[F.ALPHA]).toBe(1)
+  })
+
   it('go at the end of their life, after an exit', () => {
     const { store } = release({ kind: 'bubble', rise: [0, 0], lifetime: [1, 1] })
     run(store, 0.5)

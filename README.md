@@ -129,6 +129,9 @@ Fire dims the page while it plays (`dim`, from 0 to 1), because light does not s
 On a dark page you will hardly notice; pass `dim: 0` to leave the page alone. `kirakira` is the
 exception: its golds are deep enough to show on a white page, so it does not dim by default.
 
+`senko` and `sparkler` burn for a set time, so their `duration` must be finite. `pyro`,
+`niagara` and `kirakira` take `duration: Infinity` and run until `stop()`.
+
 The older `shuku.fireworks()` is still there and still made of paper: shells of foil and
 glitter. `hanabi` is the one made of light.
 
