@@ -1,0 +1,56 @@
+{
+  "name": "shuku",
+  "version": "0.1.0",
+  "description": "祝 — visually rich confetti for the web: 3D tumbling paper, metallic foil, holographic film, glitter and streamers, rendered with WebGL2.",
+  "keywords": [
+    "confetti",
+    "celebration",
+    "particles",
+    "webgl",
+    "webgl2",
+    "canvas",
+    "animation",
+    "streamers",
+    "fireworks"
+  ],
+  "license": "MIT",
+  "author": "hiroki-abe-58",
+  "homepage": "https://hiroki-abe-58.github.io/shuku/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiroki-abe-58/shuku.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hiroki-abe-58/shuku/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "module": "./dist/shuku.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/shuku.global.js",
+  "jsdelivr": "./dist/shuku.global.js",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/shuku.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "vite --config vite.site.config.ts",
+    "build": "vite build && vite build --mode global && tsc -p tsconfig.build.json",
+    "build:site": "vite build --config vite.site.config.ts",
+    "preview": "vite preview --config vite.site.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
