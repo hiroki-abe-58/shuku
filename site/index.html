@@ -6,12 +6,12 @@
     <title>shuku 祝 — visually rich confetti for the web</title>
     <meta
       name="description"
-      content="Confetti that tumbles like paper and flashes like foil. 3D flutter physics, four lit materials, streamers, depth of field and soft shadows, in one dependency-free WebGL2 library."
+      content="Hand-torn confetti that tumbles like paper and flashes like foil. Ragged scraps with bare paper along the tears, 3D flutter physics, four lit materials, streamers and depth of field, in one dependency-free WebGL2 library."
     />
     <meta property="og:title" content="shuku 祝 — visually rich confetti for the web" />
     <meta
       property="og:description"
-      content="3D tumbling paper, metallic foil, holographic film, glitter and streamers. WebGL2, zero dependencies."
+      content="Hand-torn paper, metallic foil, holographic film, glitter and streamers, tumbling in 3D. WebGL2, zero dependencies."
     />
     <meta property="og:image" content="https://hiroki-abe-58.github.io/shuku/preview.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -57,9 +57,9 @@
         <p class="eyebrow">shuku <span lang="ja">祝</span> · to celebrate</p>
         <h1>Confetti that tumbles like paper and flashes like foil.</h1>
         <p class="lede">
-          Every piece is a sheet with its own spin, weight and finish. It glides, stalls and
-          flutters on the way down, catches the light as it turns, and casts a shadow on your page.
-          One dependency-free WebGL2 library.
+          Every piece is a scrap torn off a sheet by hand: ragged, a little different from the
+          next, with bare paper showing along the tears. It glides, stalls and flutters on the way
+          down and catches the light as it turns. One dependency-free WebGL2 library.
         </p>
         <div class="actions">
           <button class="primary" id="celebrate" type="button">Celebrate</button>
@@ -76,17 +76,18 @@
         <h2 id="why-title">Why it looks different</h2>
         <ul class="features">
           <li>
-            <h3>A real 3D tumble</h3>
+            <h3>Torn, not punched</h3>
             <p>
-              Each piece is a rigid sheet with an orientation and a spin of its own, not a sprite
-              that is squashed to fake a flip.
+              Scraps and slivers with ragged outlines, cut in fourteen different ways, and a
+              margin of bare white paper wherever a tear pulled the colour away.
             </p>
           </li>
           <li>
-            <h3>Flutter that comes from the air</h3>
+            <h3>Tumble and flutter</h3>
             <p>
-              Drag depends on how a piece faces the air it moves through, so it banks, glides and
-              spirals down like a falling leaf.
+              Each piece is a rigid sheet with a spin of its own, not a sprite squashed to fake a
+              flip. Drag depends on how it faces the air, so it banks, glides and spirals down
+              like a falling leaf.
             </p>
           </li>
           <li>
@@ -106,15 +107,15 @@
           <li>
             <h3>Depth you can see</h3>
             <p>
-              Perspective, depth of field, motion blur, soft shadows on the page and lens flares
-              where foil catches the light.
+              Perspective, depth of field, motion blur, and lens flares where foil catches the
+              light.
             </p>
           </li>
           <li>
             <h3>Any shape</h3>
             <p>
-              Nine built-in cuts, and anything else you can name: emoji, text, SVG paths and
-              images.
+              Besides the torn paper there are nine clean cuts, from stars to petals, and anything
+              else you can name: emoji, text, SVG paths and images.
             </p>
           </li>
         </ul>
@@ -227,9 +228,9 @@ stage.play(presets.sakura({ duration: 10 }))</code></pre>
               <tr><td><code>angle</code></td><td><code>90</code></td><td>Launch direction in degrees. 90 is straight up.</td></tr>
               <tr><td><code>spread</code></td><td><code>70</code></td><td>Width of the launch cone in degrees. 360 bursts in every direction.</td></tr>
               <tr><td><code>velocity</code></td><td><code>[500, 2100]</code></td><td>Launch speed in px/s. A single number <code>v</code> means <code>[0.35 * v, v]</code>.</td></tr>
-              <tr><td><code>size</code></td><td><code>[10, 18]</code></td><td>Long edge of a piece in px.</td></tr>
+              <tr><td><code>size</code></td><td><code>[12, 22]</code></td><td>Long edge of a piece in px.</td></tr>
               <tr><td><code>colors</code></td><td><code>'festival'</code></td><td>A palette name or an array of CSS colours.</td></tr>
-              <tr><td><code>shapes</code></td><td>rect ×2, square, circle, strip</td><td>Built-in names, names from <code>defineShape</code>, or any text or emoji.</td></tr>
+              <tr><td><code>shapes</code></td><td>torn ×3, sliver</td><td>Built-in names, names from <code>defineShape</code>, or any text or emoji. <code>'torn'</code> and <code>'sliver'</code> are hand-torn paper; the clean cuts are <code>'rect'</code>, <code>'square'</code>, <code>'strip'</code>, <code>'circle'</code>, <code>'triangle'</code>, <code>'diamond'</code>, <code>'star'</code>, <code>'heart'</code> and <code>'petal'</code>.</td></tr>
               <tr><td><code>materials</code></td><td>paper ×2, foil</td><td><code>'paper'</code>, <code>'foil'</code>, <code>'holo'</code>, <code>'glitter'</code>. Repeat an entry to weight it.</td></tr>
               <tr><td><code>gravity</code></td><td><code>1</code></td><td>Gravity multiplier.</td></tr>
               <tr><td><code>drag</code></td><td><code>1</code></td><td>Air resistance multiplier. Higher floats longer and travels less far.</td></tr>
@@ -275,7 +276,6 @@ stage.play(presets.sakura({ duration: 10 }))</code></pre>
             <tbody>
               <tr><td><code>target</code></td><td>full viewport</td><td>An element to cover, or a canvas to draw into.</td></tr>
               <tr><td><code>renderer</code></td><td><code>'auto'</code></td><td><code>'auto'</code> uses WebGL2 and falls back to Canvas 2D. Or force <code>'webgl'</code> or <code>'canvas2d'</code>.</td></tr>
-              <tr><td><code>shadows</code></td><td><code>0.22</code></td><td>Opacity of the shadows cast on the page, or <code>false</code>.</td></tr>
               <tr><td><code>glints</code></td><td><code>1</code></td><td>Intensity of the lens flares on shiny pieces, or <code>false</code>.</td></tr>
               <tr><td><code>depthOfField</code></td><td><code>1</code></td><td>Blur of pieces away from the focal plane, or <code>false</code>.</td></tr>
               <tr><td><code>motionBlur</code></td><td><code>1</code></td><td>Streaking of fast pieces, or <code>false</code>.</td></tr>

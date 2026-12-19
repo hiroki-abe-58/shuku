@@ -191,7 +191,6 @@ function mountMaterials(stageOptions: StageOptions): void {
           velocity: [0, 30],
           size: [30, 46],
           colors: material.colors,
-          shapes: ['rect', 'square', 'circle', 'star', 'heart', 'diamond'],
           materials: material.name,
           gravity: 0.22,
           drag: 1.5,
