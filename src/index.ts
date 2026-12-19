@@ -41,6 +41,19 @@ export const shuku = Object.assign(
     sakura: onDefaultStage(presets.sakura),
     kinpaku: onDefaultStage(presets.kinpaku),
 
+    hanabi: onDefaultStage(presets.hanabi),
+    senko: onDefaultStage(presets.senko),
+    sparkler: onDefaultStage(presets.sparkler),
+    pyro: onDefaultStage(presets.pyro),
+    niagara: onDefaultStage(presets.niagara),
+    comets: onDefaultStage(presets.comets),
+    kirakira: onDefaultStage(presets.kirakira),
+
+    balloons: onDefaultStage(presets.balloons),
+    bubbles: onDefaultStage(presets.bubbles),
+    lanterns: onDefaultStage(presets.lanterns),
+    hearts: onDefaultStage(presets.hearts),
+
     /** Removes everything on the shared stage at once. */
     clear: (): void => stage?.clear(),
     /** Sets options for the shared stage. It is rebuilt, so anything in the air is removed. */
@@ -61,7 +74,19 @@ export default shuku
 export { createStage, defineShape, palettes, presets }
 export type { Stage }
 export type { ShapeSource } from './shapes/registry'
-export type { CannonsOptions, FireworksOptions } from './presets'
+export type {
+  CannonsOptions,
+  CometsOptions,
+  FireworksOptions,
+  HanabiOptions,
+  HanabiStyle,
+  KirakiraOptions,
+  LanternsOptions,
+  NiagaraOptions,
+  PyroOptions,
+  SenkoOptions,
+  SparklerOptions,
+} from './presets'
 export type {
   BuiltinShape,
   BurstOptions,
@@ -69,6 +94,8 @@ export type {
   ClientPoint,
   Composer,
   EmitOptions,
+  FloaterKind,
+  FloatersOptions,
   Handle,
   Many,
   MaterialName,
@@ -77,6 +104,12 @@ export type {
   PaletteName,
   Range,
   ShapeName,
+  SparkLook,
+  SparkOptions,
+  SparkPattern,
+  SparksOptions,
   SpawnOptions,
+  SplitOptions,
   StageOptions,
+  TrailOptions,
 } from './types'

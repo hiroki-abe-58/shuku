@@ -1,5 +1,6 @@
+import type { Area } from './core/launch'
 import type { StageSettings } from './core/options'
-import { resolveOrigin, resolveSpawn, resolveStage } from './core/options'
+import { resolveFloaters, resolveOrigin, resolveSparks, resolveSpawn, resolveStage } from './core/options'
 import { createRng } from './core/random'
 import { Scene } from './core/scene'
 import type { SpawnSpec } from './core/spawn'
@@ -12,6 +13,8 @@ import type {
   Composer,
   EmitOptions,
   Handle,
+  Origin,
+  OriginArea,
   SpawnOptions,
   StageOptions,
 } from './types'
@@ -21,6 +24,9 @@ const MAX_STEP = 1 / 30
 /** Step used when the stage is advanced by hand. */
 const MANUAL_STEP = 1 / 60
 const MAX_PIXEL_RATIO = 2
+/** Sparks start in the middle of the stage, and floaters along a line just below it. */
+const SPARKS_ORIGIN: OriginArea = { x: 0.5, y: 0.5 }
+const FLOATERS_ORIGIN: OriginArea = { x: [0.06, 0.94], y: 1.12 }
 
 const FINISHED: Handle = { stop() {}, done: Promise.resolve() }
 
@@ -53,11 +59,7 @@ export class Stage {
   constructor(options: StageOptions = {}) {
     this.settings = resolveStage(options)
     this.target = options.target
-    this.scene = new Scene({
-      maxPieces: this.settings.maxPieces,
-      maxRibbons: this.settings.maxRibbons,
-      rng: createRng(this.settings.seed),
-    })
+    this.scene = new Scene({ ...this.settings, rng: createRng(this.settings.seed) })
   }
 
   /** Launches one burst of pieces and streamers. */
@@ -83,6 +85,24 @@ export class Stage {
         scene.burst(effect, this.spec(options), Math.floor(options.count ?? 140), Math.floor(options.ribbons ?? 0)),
       emit: (options = {}) =>
         scene.emit(effect, this.spec(options), options.rate ?? 60, options.ribbonRate ?? 0, options.duration ?? 3),
+      sparks: (options = {}) =>
+        scene.spark(
+          effect,
+          resolveSparks(options),
+          this.area(options.origin ?? SPARKS_ORIGIN),
+          Math.floor(options.count ?? (options.rate ? 0 : 60)),
+          options.rate ?? 0,
+          options.duration ?? 3,
+        ),
+      floaters: (options = {}) =>
+        scene.float(
+          effect,
+          resolveFloaters(options, this.area(options.origin ?? FLOATERS_ORIGIN)),
+          Math.floor(options.count ?? (options.rate ? 0 : 12)),
+          options.rate ?? 0,
+          options.duration ?? 3,
+        ),
+      dim: (amount) => scene.darken(effect, amount),
       after: (seconds, step) => scene.after(effect, seconds, step),
       random: scene.rng,
       get width() {
@@ -147,10 +167,14 @@ export class Stage {
   }
 
   private spec(options: SpawnOptions): SpawnSpec {
+    return resolveSpawn(options, this.area(options.origin))
+  }
+
+  /** Where on the stage an origin is, in stage pixels. */
+  private area(origin: Origin | undefined): Area {
     const canvas = this.canvas as HTMLCanvasElement
     const { left, top } = canvas.getBoundingClientRect()
-    const area = resolveOrigin(options.origin, { left, top, width: this.width, height: this.height })
-    return resolveSpawn(options, area)
+    return resolveOrigin(origin, { left, top, width: this.width, height: this.height })
   }
 
   /** Makes the stage ready to show an effect. Returns false if it must not show one. */
@@ -212,7 +236,7 @@ export class Stage {
   private createRenderer(canvas: HTMLCanvasElement): Renderer {
     const { settings } = this
     if (settings.renderer !== 'canvas2d') {
-      const webgl = WebGLRenderer.create(canvas, settings, settings.maxPieces, settings.maxRibbons)
+      const webgl = WebGLRenderer.create(canvas, settings, settings)
       if (webgl) return webgl
       if (settings.renderer === 'webgl') throw new Error('shuku: WebGL2 is not available')
     }
@@ -273,9 +297,13 @@ export class Stage {
     renderer.render({
       pieces: scene.pieces,
       ribbons: scene.ribbons,
+      sparks: scene.sparks,
+      floaters: scene.floaters,
       width: this.width,
       height: this.height,
       pixelRatio: this.pixelRatio,
+      time: scene.time,
+      dusk: scene.dusk,
     })
   }
 

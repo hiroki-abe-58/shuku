@@ -16,6 +16,12 @@ export const palettes = {
   ocean: ['#0b3c8c', '#1273de', '#19b5fe', '#5eead4', '#e0fbff', '#0ea5a4'],
   /** Silver, pearl and graphite. */
   silver: ['#f4f6f8', '#d5dbe1', '#aab4bf', '#ffffff', '#7f8b97'],
+  /** 花火: the colours of firework stars. Light, so they are brighter than any dye. */
+  hanabi: ['#ff3b5c', '#ff8a3d', '#ffd36b', '#6dff8f', '#5fe3ff', '#5b8cff', '#b784ff', '#ff7ad9'],
+  /** 火の粉: embers, from white heat down to a dull orange. */
+  hinoko: ['#fff4d6', '#ffe1a0', '#ffc663', '#ffa63f'],
+  /** 灯: lantern light, in the warm shades of oiled paper. */
+  akari: ['#ffb347', '#ff9a3c', '#ffc46b', '#ff7a45', '#ffd9a0'],
 } as const satisfies Record<string, readonly string[]>
 
 export type PaletteName = keyof typeof palettes

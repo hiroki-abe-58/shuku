@@ -5,16 +5,16 @@ import { FILL_LIGHT, KEY_LIGHT } from '../renderer'
 /** Edge length, in stage pixels, of one glitter facet. */
 export const GRAIN_SIZE = 1.6
 
-const float = (value: number): string => (Number.isInteger(value) ? `${value}.0` : `${value}`)
-const vec3 = (v: readonly number[]): string => `vec3(${v.map(float).join(', ')})`
+export const float = (value: number): string => (Number.isInteger(value) ? `${value}.0` : `${value}`)
+export const vec3 = (v: readonly number[]): string => `vec3(${v.map(float).join(', ')})`
 
-const HEADER = /* glsl */ `#version 300 es
+export const HEADER = /* glsl */ `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
 `
 
 /** World space is CSS pixels: x right, y down, z towards the viewer. */
-const CAMERA = /* glsl */ `
+export const CAMERA = /* glsl */ `
 uniform vec2 uView;
 uniform float uCamera;
 
@@ -34,9 +34,20 @@ vec3 rotate(vec4 q, vec3 v) {
 }
 `
 
-const LIGHTS = /* glsl */ `
+export const LIGHTS = /* glsl */ `
 const vec3 KEY = ${vec3(KEY_LIGHT)};
 const vec3 FILL = ${vec3(FILL_LIGHT)};
+`
+
+/** The core of a sheet of paper, where a tear has taken the dyed face off it. */
+export const PAPER_CORE = /* glsl */ `
+const vec3 CORE = vec3(0.97, 0.96, 0.93);
+`
+
+export const SPECTRUM = /* glsl */ `
+vec3 spectrum(float t) {
+  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+}
 `
 
 const LIGHTING = /* glsl */ `
@@ -51,11 +62,7 @@ vec3 hash32(vec2 p) {
   p3 += dot(p3, p3.yxz + 33.33);
   return fract((p3.xxy + p3.yzz) * p3.zyx);
 }
-
-vec3 spectrum(float t) {
-  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
-}
-
+${SPECTRUM}
 // The room a mirror-like piece reflects: dim floor, bright ceiling, two softboxes.
 float studio(vec3 r) {
   float up = -r.y;
@@ -177,10 +184,7 @@ void main() {
 
 export const PIECE_FRAGMENT = /* glsl */ `${HEADER}
 uniform sampler2DArray uTiles;
-
-// The core of a sheet, where a tear has taken the dyed face off it.
-const vec3 CORE = vec3(0.97, 0.96, 0.93);
-
+${PAPER_CORE}
 in vec2 vUv;
 in vec3 vView;
 flat in vec3 vNormal;

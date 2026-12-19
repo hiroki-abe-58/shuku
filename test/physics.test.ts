@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CAMERA_DISTANCE, perspectiveScale } from '../src/core/camera'
 import { DEG } from '../src/core/math'
-import type { Area } from '../src/core/options'
+import type { Area } from '../src/core/launch'
 import { resolveSpawn } from '../src/core/options'
 import * as P from '../src/core/pieces'
 import { PieceStore, stepPieces } from '../src/core/pieces'

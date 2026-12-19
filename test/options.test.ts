@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { GRAVITY } from '../src/core/air'
 import { DEG } from '../src/core/math'
-import type { Area, StageRect } from '../src/core/options'
-import { resolveOrigin, resolveSpawn, resolveStage } from '../src/core/options'
+import type { Area } from '../src/core/launch'
+import type { StageRect } from '../src/core/options'
+import { resolveOrigin, resolveSparks, resolveSpawn, resolveStage } from '../src/core/options'
+import { SPARK_DRAG, SPARK_LOOKS } from '../src/core/sparks'
 import { palettes } from '../src/palettes'
 import type { PaletteName } from '../src/types'
 
@@ -92,6 +95,8 @@ describe('resolveStage', () => {
       renderer: 'auto',
       maxPieces: 4000,
       maxRibbons: 160,
+      maxSparks: 12000,
+      maxFloaters: 240,
       pixelRatio: undefined,
       glints: 1,
       depthOfField: 1,
@@ -111,5 +116,52 @@ describe('resolveStage', () => {
 
   it('keeps the pools at a whole number of at least one', () => {
     expect(resolveStage({ maxPieces: 12.7, maxRibbons: 0 })).toMatchObject({ maxPieces: 12, maxRibbons: 1 })
+    expect(resolveStage({ maxSparks: 99.9, maxFloaters: -4 })).toMatchObject({ maxSparks: 99, maxFloaters: 1 })
+  })
+})
+
+describe('resolveSparks', () => {
+  it('converts units and applies the defaults', () => {
+    const kind = resolveSparks({ angle: 180, spread: 400, velocity: 300, gravity: 0.5, drag: 2, look: 'star' })
+    expect(kind.angle).toBeCloseTo(Math.PI)
+    expect(kind.spread).toBeCloseTo(Math.PI * 2)
+    expect(kind.velocity).toEqual([105, 300])
+    expect(kind.gravity).toBe(0.5 * GRAVITY)
+    expect(kind.drag).toBe(2 * SPARK_DRAG)
+    expect(SPARK_LOOKS[kind.look]).toBe('star')
+    expect(kind).toMatchObject({ pattern: null, trail: null, splits: [], fadeIn: 0, fadeOut: 0.5 })
+    expect(kind.colors).toHaveLength(palettes.hanabi.length)
+  })
+
+  it('reads one fade as fading out, and a pair as in and out', () => {
+    expect(resolveSparks({ fade: 0.2 })).toMatchObject({ fadeIn: 0, fadeOut: 0.2 })
+    expect(resolveSparks({ fade: [0.1, 0.4] })).toMatchObject({ fadeIn: 0.1, fadeOut: 0.4 })
+  })
+
+  it('spreads a bare lifetime a little either side of itself, and keeps a range as given', () => {
+    expect(resolveSparks({ lifetime: 2 }).lifetime).toEqual([1.7, 2.3])
+    expect(resolveSparks({ lifetime: [0, 0] }).lifetime).toEqual([0, 0])
+  })
+
+  it('gives children the colour and the heading of their parent unless told otherwise', () => {
+    const { splits, trail } = resolveSparks({
+      then: [{ count: 7.9 }, { colors: ['#00ff00'], angle: 45 }],
+      trail: {},
+    })
+    expect(splits.map((split) => split.count)).toEqual([7, 12])
+    expect(splits[0].kind).toMatchObject({ colors: null, angle: 0 })
+    expect(splits[1].kind.colors).toEqual([[0, 1, 0]])
+    expect(splits[1].kind.angle).toBeCloseTo(45 * DEG)
+    expect(trail).toMatchObject({ rate: 40, kind: { colors: null, streak: 0 } })
+  })
+
+  it('resolves splits of splits', () => {
+    const kind = resolveSparks({ then: { then: { then: { count: 2 } } } })
+    expect(kind.splits[0].kind.splits[0].kind.splits[0].count).toBe(2)
+  })
+
+  it('rejects a look or a pattern it does not know', () => {
+    expect(() => resolveSparks({ look: 'blob' as never })).toThrow(/unknown spark look/)
+    expect(() => resolveSparks({ then: { pattern: 'spiral' as never } })).toThrow(/unknown spark pattern/)
   })
 })

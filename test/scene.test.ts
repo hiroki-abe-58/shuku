@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSpawn } from '../src/core/options'
+import { resolveFloaters, resolveSparks, resolveSpawn } from '../src/core/options'
 import { createRng } from '../src/core/random'
 import type { Effect } from '../src/core/scene'
 import { Scene } from '../src/core/scene'
-import type { SpawnOptions } from '../src/types'
+import { SPARK_STRIDE } from '../src/core/sparks'
+import type { SparkOptions, SpawnOptions } from '../src/types'
 
 const DT = 1 / 60
+const HERE = { x: [600, 600], y: [400, 400], z: [0, 0] } as const
 
 function createScene(maxPieces = 500, maxRibbons = 20): Scene {
-  const scene = new Scene({ maxPieces, maxRibbons, rng: createRng(1) })
+  const scene = new Scene({ maxPieces, maxRibbons, maxSparks: 400, maxFloaters: 20, rng: createRng(1) })
   scene.width = 1200
   scene.height = 800
   return scene
@@ -227,5 +229,122 @@ describe('Scene', () => {
       return [...scene.pieces.data.subarray(0, 40 * 6), ...scene.ribbons.nodes.subarray(0, 12)]
     }
     expect(snapshot()).toEqual(snapshot())
+  })
+})
+
+describe('Scene: sparks', () => {
+  /** A burst that stays put, so that only burning out ends it. */
+  const still: SparkOptions = { velocity: 0, gravity: 0, lifetime: [0.3, 0.3] }
+
+  it('keeps an effect open through every generation of its sparks', async () => {
+    const scene = createScene()
+    const kind = resolveSparks({ ...still, then: { ...still, count: 5, then: { ...still, count: 2 } } })
+    const effect = play(scene, (fx) => scene.spark(fx, kind, HERE, 1, 0, 0))
+    expect(effect.alive).toBe(1)
+
+    run(scene, 0.4)
+    expect(scene.sparks.count).toBe(5)
+    expect(effect.alive).toBe(5)
+    expect(await finished(effect)).toBe(false)
+
+    run(scene, 0.3)
+    expect(effect.alive).toBe(10)
+    run(scene, 0.4)
+    expect(scene.idle).toBe(true)
+    expect(await finished(effect)).toBe(true)
+  })
+
+  it('streams sparks at the requested rate, each from a place of its own', () => {
+    const scene = createScene()
+    const kind = resolveSparks({ ...still, lifetime: [60, 60] })
+    const wide = { x: [100, 1100], y: [400, 400], z: [0, 0] } as const
+    play(scene, (fx) => scene.spark(fx, kind, wide, 0, 40, 1))
+
+    run(scene, 2)
+    expect(scene.sparks.count).toBeGreaterThanOrEqual(39)
+    expect(scene.sparks.count).toBeLessThanOrEqual(40)
+    const xs = new Set<number>()
+    for (let i = 0; i < scene.sparks.count; i++) xs.add(scene.sparks.data[i * SPARK_STRIDE])
+    expect(xs.size).toBe(scene.sparks.count)
+  })
+
+  it('counts only the sparks that fitted in the pool', async () => {
+    const scene = createScene()
+    const effect = play(scene, (fx) => scene.spark(fx, resolveSparks(still), HERE, 1000, 0, 0))
+    expect(effect.alive).toBe(400)
+    run(scene, 0.4)
+    expect(await finished(effect)).toBe(true)
+  })
+})
+
+describe('Scene: floaters', () => {
+  it('releases some at once and the rest over time, and finishes when the last has gone', async () => {
+    const scene = createScene()
+    const floaters = resolveFloaters({ kind: 'bubble', rise: [0, 0], turbulence: 0, sway: 0, lifetime: [1, 1] }, HERE)
+    const effect = play(scene, (fx) => scene.float(fx, floaters, 3, 10, 0.5))
+    expect(scene.floaters.count).toBe(3)
+
+    run(scene, 0.6)
+    expect(scene.floaters.count).toBeGreaterThanOrEqual(7)
+    expect(scene.floaters.count).toBeLessThanOrEqual(8)
+    expect(await finished(effect)).toBe(false)
+
+    run(scene, 1.5)
+    expect(scene.idle).toBe(true)
+    expect(await finished(effect)).toBe(true)
+  })
+})
+
+describe('Scene: dusk', () => {
+  it('falls while an effect asks for it and lifts once the effect is over', () => {
+    const scene = createScene()
+    play(scene, (fx) => {
+      scene.darken(fx, 0.5)
+      scene.spark(fx, resolveSparks({ velocity: 0, gravity: 0, lifetime: [1, 1] }), HERE, 1, 0, 0)
+    })
+
+    run(scene, 0.1)
+    expect(scene.dusk).toBeGreaterThan(0)
+    expect(scene.dusk).toBeLessThan(0.5)
+    run(scene, 0.6)
+    expect(scene.dusk).toBe(0.5)
+
+    // The spark is gone, but the scene is not idle until the page is light again.
+    run(scene, 0.4)
+    expect(scene.sparks.count).toBe(0)
+    expect(scene.idle).toBe(false)
+    run(scene, 0.5)
+    expect(scene.dusk).toBe(0)
+    expect(scene.idle).toBe(true)
+  })
+
+  it('is as dark as the darkest wish, and never more than fully dark', () => {
+    const scene = createScene()
+    const hold = resolveSparks({ velocity: 0, gravity: 0, lifetime: [60, 60] })
+    play(scene, (fx) => {
+      scene.darken(fx, 0.3)
+      scene.spark(fx, hold, HERE, 1, 0, 0)
+    })
+    const darker = play(scene, (fx) => {
+      scene.darken(fx, 7)
+      scene.darken(fx, 0.2)
+      scene.spark(fx, hold, HERE, 1, 0, 0)
+    })
+    expect(darker.dim).toBe(1)
+
+    run(scene, 2)
+    expect(scene.dusk).toBe(1)
+  })
+
+  it('lifts at once on clear()', () => {
+    const scene = createScene()
+    play(scene, (fx) => {
+      scene.darken(fx, 1)
+      scene.spark(fx, resolveSparks({ lifetime: [60, 60] }), HERE, 10, 0, 0)
+    })
+    run(scene, 1)
+    scene.clear()
+    expect(scene.dusk).toBe(0)
+    expect(scene.idle).toBe(true)
   })
 })

@@ -1,18 +1,24 @@
 import { perspectiveScale } from '../../core/camera'
+import * as F from '../../core/floaters'
+import { FLOATER_LOOKS } from '../../core/floaters'
 import { smoothstep } from '../../core/math'
 import * as P from '../../core/pieces'
 import * as R from '../../core/ribbons'
+import * as S from '../../core/sparks'
+import { SPARK_LOOKS } from '../../core/sparks'
 import { TILE_PAD, rasterize } from '../../shapes/atlas'
 import type { Shape } from '../../shapes/registry'
 import { allShapes } from '../../shapes/registry'
 import type { Frame, Renderer } from '../renderer'
-import { FILL_LIGHT, KEY_LIGHT } from '../renderer'
+import { FILL_LIGHT, KEY_LIGHT, NIGHT } from '../renderer'
 
 /** Bitmap shapes are small on screen; a modest tile keeps tinting them cheap. */
 const BITMAP_TILE = 96
 const PAPER = 0
 const FOIL = 1
 const HOLO = 2
+const SPARK = SPARK_LOOKS.indexOf('spark')
+const STAR = SPARK_LOOKS.indexOf('star')
 
 const [keyX, keyY, keyZ] = KEY_LIGHT
 /** Halfway between the key light and a viewer looking straight at the stage. */
@@ -77,7 +83,8 @@ function faceColor(r: number, g: number, b: number, material: number, nx: number
 /**
  * The fallback for browsers without WebGL2. Pieces still tumble in 3D and are
  * lit, but each face is one flat colour: there is no blur, no glint, and a torn
- * piece keeps its outline but not the bare paper along it.
+ * piece keeps its outline but not the bare paper along it. Sparks are plain
+ * strokes without a glow, and floaters are flat cut-outs.
  */
 export class Canvas2DRenderer implements Renderer {
   private readonly ctx: CanvasRenderingContext2D
@@ -96,8 +103,14 @@ export class Canvas2DRenderer implements Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.globalAlpha = 1
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
+    if (frame.dusk > 0) {
+      ctx.fillStyle = `rgba(${NIGHT.map(channel).join(',')},${frame.dusk})`
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
+    }
     this.drawRibbons(frame)
+    this.drawFloaters(frame)
     this.drawPieces(frame)
+    this.drawSparks(frame)
   }
 
   dispose(): void {
@@ -136,7 +149,6 @@ export class Canvas2DRenderer implements Renderer {
       ctx.globalAlpha = data[o + P.ALPHA]
 
       const shape = shapes[data[o + P.SHAPE]]
-      const outline = shape.outline()
       const color = faceColor(
         data[o + P.RED],
         data[o + P.GREEN],
@@ -146,11 +158,118 @@ export class Canvas2DRenderer implements Renderer {
         2 * (qy * qz - qw * qx),
         1 - 2 * (qx * qx + qy * qy),
       )
-      if (outline) {
-        ctx.fillStyle = color
-        ctx.fill(outline)
+      this.drawShape(shape, color)
+    }
+  }
+
+  /** Draws a shape in the unit box of the current transform. */
+  private drawShape(shape: Shape, color: string): void {
+    const { ctx } = this
+    const outline = shape.outline()
+    if (outline) {
+      ctx.fillStyle = color
+      ctx.fill(outline)
+    } else {
+      ctx.drawImage(shape.tint ? this.tinted(shape, color) : this.tile(shape), -TILE_PAD, -TILE_PAD, TILE_PAD * 2, TILE_PAD * 2)
+    }
+  }
+
+  /** Sparks as plain strokes: a line for a streak, a cross for a star, a circle for a ring. */
+  private drawSparks(frame: Frame): void {
+    const { ctx } = this
+    const { count } = frame.sparks
+    if (count === 0) return
+    const { data, kinds } = frame.sparks
+    const centerX = frame.width / 2
+    const centerY = frame.height / 2
+    ctx.setTransform(frame.pixelRatio, 0, 0, frame.pixelRatio, 0, 0)
+    ctx.lineCap = 'round'
+
+    for (let i = 0; i < count; i++) {
+      const o = i * S.SPARK_STRIDE
+      const glow = Math.min(data[o + S.GLOW], 1)
+      if (glow < 0.02) continue
+      const { look, streak } = kinds[i]
+      const scale = perspectiveScale(data[o + S.PZ])
+      const x = centerX + (data[o + S.PX] - centerX) * scale
+      const y = centerY + (data[o + S.PY] - centerY) * scale
+      const span = data[o + S.SPAN] * scale
+
+      ctx.globalAlpha = glow
+      ctx.strokeStyle = `rgb(${channel(data[o + S.RED])},${channel(data[o + S.GREEN])},${channel(data[o + S.BLUE])})`
+      ctx.beginPath()
+      if (look === SPARK) {
+        ctx.lineWidth = span
+        ctx.moveTo(x - data[o + S.VX] * streak * scale, y - data[o + S.VY] * streak * scale)
+        ctx.lineTo(x, y)
+      } else if (look === STAR) {
+        ctx.lineWidth = Math.max(span * 0.06, 1)
+        ctx.moveTo(x - span / 2, y)
+        ctx.lineTo(x + span / 2, y)
+        ctx.moveTo(x, y - span / 2)
+        ctx.lineTo(x, y + span / 2)
       } else {
-        ctx.drawImage(shape.tint ? this.tinted(shape, color) : this.tile(shape), -TILE_PAD, -TILE_PAD, TILE_PAD * 2, TILE_PAD * 2)
+        ctx.lineWidth = Math.max(span * 0.04, 1)
+        ctx.arc(x, y, span * 0.42, 0, Math.PI * 2)
+      }
+      ctx.stroke()
+    }
+  }
+
+  /**
+   * Floaters as flat cut-outs: a balloon is an oval with a string, a bubble a
+   * circle of thin line, a lantern a block of warm colour.
+   */
+  private drawFloaters(frame: Frame): void {
+    const { ctx } = this
+    const { data, count } = frame.floaters
+    const order = frame.floaters.depthOrder()
+    const shapes = allShapes()
+    const centerX = frame.width / 2
+    const centerY = frame.height / 2
+
+    for (let i = 0; i < count; i++) {
+      const o = order[i] * F.FLOATER_STRIDE
+      const look = FLOATER_LOOKS[data[o + F.LOOK]]
+      const scale = perspectiveScale(data[o + F.PZ])
+      const radius = data[o + F.RADIUS] * scale * frame.pixelRatio
+      const cos = Math.cos(data[o + F.TILT]) * radius
+      const sin = Math.sin(data[o + F.TILT]) * radius
+      const color = `rgb(${channel(data[o + F.RED])},${channel(data[o + F.GREEN])},${channel(data[o + F.BLUE])})`
+
+      // One unit of the transform is the floater's radius, leaning as it leans.
+      ctx.setTransform(
+        cos,
+        sin,
+        -sin * data[o + F.ASPECT],
+        cos * data[o + F.ASPECT],
+        (centerX + (data[o + F.PX] - centerX) * scale) * frame.pixelRatio,
+        (centerY + (data[o + F.PY] - centerY) * scale) * frame.pixelRatio,
+      )
+      ctx.globalAlpha = data[o + F.ALPHA] * (1 - data[o + F.EXIT])
+      ctx.fillStyle = ctx.strokeStyle = color
+      ctx.lineWidth = 1 / radius
+      ctx.beginPath()
+
+      if (look === 'balloon') {
+        ctx.moveTo(0, 1.16)
+        ctx.lineTo(0, 4.4)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.ellipse(0, 0, 0.94, 1.16, 0, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (look === 'bubble') {
+        ctx.lineWidth = 0.06
+        ctx.arc(0, 0, 0.96, 0, Math.PI * 2)
+        ctx.stroke()
+      } else if (look === 'lantern') {
+        ctx.moveTo(-0.6, 1.05)
+        ctx.lineTo(-0.92, -0.35)
+        ctx.ellipse(0, -0.35, 0.92, 0.85, 0, Math.PI, Math.PI * 2)
+        ctx.lineTo(0.6, 1.05)
+        ctx.fill()
+      } else {
+        this.drawShape(shapes[data[o + F.SHAPE]], color)
       }
     }
   }
