@@ -42,8 +42,15 @@ describe('resolveSpawn', () => {
     expect(spec.spread).toBeCloseTo(70 * DEG)
     expect(spec.velocity).toEqual([500, 2100])
     expect(spec.colors).toHaveLength(palettes.festival.length)
-    expect(spec.shapes.map((shape) => shape.name)).toEqual(['rect', 'rect', 'square', 'circle', 'strip'])
+    expect(spec.shapes.map(([shape]) => shape.name)).toEqual(['torn', 'torn', 'torn', 'sliver'])
     expect(spec.materials).toEqual([0, 0, 1])
+  })
+
+  it('gives a torn shape several variants and a geometric one a single cut', () => {
+    const [torn, star] = resolveSpawn({ shapes: ['torn', 'star'] }, AREA).shapes
+    expect(torn.length).toBeGreaterThan(1)
+    expect(new Set(torn.map((shape) => shape.id)).size).toBe(torn.length)
+    expect(star).toHaveLength(1)
   })
 
   it('reads a bare velocity as an upper bound', () => {
@@ -52,7 +59,7 @@ describe('resolveSpawn', () => {
 
   it('accepts single values where lists are allowed', () => {
     const spec = resolveSpawn({ shapes: 'star', materials: 'glitter', size: 12 }, AREA)
-    expect(spec.shapes.map((shape) => shape.name)).toEqual(['star'])
+    expect(spec.shapes.map(([shape]) => shape.name)).toEqual(['star'])
     expect(spec.materials).toEqual([3])
     expect(spec.size).toEqual([12, 12])
   })
@@ -86,7 +93,6 @@ describe('resolveStage', () => {
       maxPieces: 4000,
       maxRibbons: 160,
       pixelRatio: undefined,
-      shadows: 0.22,
       glints: 1,
       depthOfField: 1,
       motionBlur: 1,
@@ -96,8 +102,8 @@ describe('resolveStage', () => {
   })
 
   it('reads false as off, true as the default and a number as a level', () => {
-    const settings = resolveStage({ shadows: false, glints: true, depthOfField: 0.5, motionBlur: -3 })
-    expect(settings.shadows).toBe(0)
+    const settings = resolveStage({ glints: true, depthOfField: 0.5, motionBlur: -3 })
+    expect(resolveStage({ glints: false }).glints).toBe(0)
     expect(settings.glints).toBe(1)
     expect(settings.depthOfField).toBe(0.5)
     expect(settings.motionBlur).toBe(0)

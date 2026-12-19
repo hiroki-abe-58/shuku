@@ -1,6 +1,9 @@
 import type { Range } from '../core/math'
 import { toRange } from '../core/math'
 import type { BuiltinShape } from '../types'
+import { BARE } from './atlas'
+import type { TornCut, TornStyle } from './torn'
+import { tornCuts } from './torn'
 
 type Paintable = HTMLImageElement | HTMLCanvasElement | ImageBitmap | OffscreenCanvas
 
@@ -38,12 +41,17 @@ interface ShapeDef {
   readonly aspect: Range
   /** The outline in the unit box (-1..1) of a vector shape, or null for a bitmap. */
   outline(): Path2D | null
-  /** Paints the shape, in the current fill style, into a `box`-sized square centred on the origin. */
+  /**
+   * Paints the shape into a `box`-sized square centred on the origin. The fill
+   * style it starts with is `DYED`; see there for how a tinted shape is read.
+   */
   paint(ctx: CanvasRenderingContext2D, box: number): void
 }
 
 export interface Shape extends ShapeDef {
+  /** The layer of the shape's tile. */
   readonly id: number
+  /** The name it was asked for by, which the variants of one shape share. */
   readonly name: string
 }
 
@@ -51,15 +59,20 @@ const SQUARE: Range = [1, 1]
 const EMOJI_FONTS = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla"'
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
-function vector(trace: (path: Path2D) => void, aspect: Range = SQUARE): ShapeDef {
+/** A path that is traced the first time it is asked for. */
+function lazyPath(trace: (path: Path2D) => void): () => Path2D {
   let cached: Path2D | undefined
-  const outline = (): Path2D => {
+  return () => {
     if (!cached) {
       cached = new Path2D()
       trace(cached)
     }
     return cached
   }
+}
+
+function vector(trace: (path: Path2D) => void, aspect: Range = SQUARE): ShapeDef {
+  const outline = lazyPath(trace)
   return {
     tint: true,
     aspect,
@@ -71,8 +84,46 @@ function vector(trace: (path: Path2D) => void, aspect: Range = SQUARE): ShapeDef
   }
 }
 
-function bitmap(tint: boolean, paint: ShapeDef['paint']): ShapeDef {
-  return { tint, aspect: SQUARE, outline: () => null, paint }
+function bitmap(tint: boolean, draw: ShapeDef['paint']): ShapeDef {
+  return {
+    tint,
+    aspect: SQUARE,
+    outline: () => null,
+    paint(ctx, box) {
+      draw(ctx, box)
+      if (!tint) return
+      // A tinted bitmap is a stencil. Whatever colours it came in, dye all of it.
+      ctx.globalCompositeOperation = 'source-in'
+      ctx.fillRect(-box, -box, box * 2, box * 2)
+    },
+  }
+}
+
+/** Pieces of one cut still differ a little in how wide they are. */
+const TORN_STRETCH: Range = [0.85, 1.15]
+
+function torn(cut: TornCut): ShapeDef {
+  const paper = lazyPath((path) => polygon(path, cut.paper))
+  const dye = lazyPath((path) => polygon(path, cut.dye))
+  const margin = lazyPath((path) => {
+    path.addPath(paper())
+    path.addPath(dye())
+  })
+  return {
+    tint: true,
+    aspect: [cut.aspect * TORN_STRETCH[0], Math.min(cut.aspect * TORN_STRETCH[1], 1)],
+    outline: paper,
+    paint(ctx, box) {
+      ctx.scale(box / 2, box / 2)
+      // The dyed face and the bare margin share no area, so their coverage is
+      // added. Painting one over the other would leave a pale seam wherever
+      // the dye runs right up to the edge of the sheet.
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.fill(dye())
+      ctx.fillStyle = BARE
+      ctx.fill(margin(), 'evenodd')
+    },
+  }
 }
 
 function roundedRect(path: Path2D, radius: number): void {
@@ -127,17 +178,31 @@ function petal(path: Path2D): void {
   path.closePath()
 }
 
-const BUILTIN: Record<BuiltinShape, ShapeDef> = {
-  rect: vector((path) => roundedRect(path, 0.16), [0.5, 0.72]),
-  square: vector((path) => roundedRect(path, 0.14), [0.92, 1]),
-  strip: vector((path) => roundedRect(path, 0.1), [0.16, 0.26]),
-  circle: vector((path) => path.arc(0, 0, 1, 0, Math.PI * 2)),
-  triangle: vector((path) => polygon(path, [[0, -0.92], [1, 0.8], [-1, 0.8]]), [0.82, 0.92]),
-  diamond: vector((path) => polygon(path, [[0, -1], [1, 0], [0, 1], [-1, 0]]), [0.6, 0.74]),
-  star: vector(star),
-  heart: vector(heart, [0.9, 1]),
-  petal: vector(petal, [0.6, 0.76]),
+/** Scraps torn off a sheet by hand: three to six tears, no two pieces alike. */
+const SCRAPS: TornStyle = { variants: 9, sides: [3, 4, 4, 5, 5, 6], aspect: [0.55, 0.95], rough: 0.06, bare: 0.2 }
+/** Long, narrow strips, as paper gives when it is torn along its grain. */
+const SLIVERS: TornStyle = { variants: 5, sides: [4, 5, 5, 6, 6], aspect: [0.22, 0.36], rough: 0.05, bare: 0.3 }
+
+/**
+ * The built-in shapes and their variants. They are made on first use, so a
+ * shape that is never asked for costs neither time nor a tile.
+ */
+const BUILTIN: Record<BuiltinShape, () => readonly ShapeDef[]> = {
+  torn: () => tornCuts(SCRAPS, 1).map(torn),
+  sliver: () => tornCuts(SLIVERS, 2).map(torn),
+  rect: () => [vector((path) => roundedRect(path, 0.16), [0.5, 0.72])],
+  square: () => [vector((path) => roundedRect(path, 0.14), [0.92, 1])],
+  strip: () => [vector((path) => roundedRect(path, 0.1), [0.16, 0.26])],
+  circle: () => [vector((path) => path.arc(0, 0, 1, 0, Math.PI * 2))],
+  triangle: () => [vector((path) => polygon(path, [[0, -0.92], [1, 0.8], [-1, 0.8]]), [0.82, 0.92])],
+  diamond: () => [vector((path) => polygon(path, [[0, -1], [1, 0], [0, 1], [-1, 0]]), [0.6, 0.74])],
+  star: () => [vector(star)],
+  heart: () => [vector(heart, [0.9, 1])],
+  petal: () => [vector(petal, [0.6, 0.76])],
 }
+
+const isBuiltin = (name: string): name is BuiltinShape =>
+  Object.prototype.hasOwnProperty.call(BUILTIN, name)
 
 function fromSource(source: ShapeSource): ShapeDef {
   if ('path' in source) {
@@ -183,23 +248,31 @@ function fromSource(source: ShapeSource): ShapeDef {
 }
 
 const shapes: Shape[] = []
-const byName = new Map<string, Shape>()
+const byName = new Map<string, readonly Shape[]>()
 
-function register(name: string, def: ShapeDef): Shape {
-  const shape: Shape = { id: shapes.length, name, ...def }
-  shapes.push(shape)
-  byName.set(name, shape)
-  return shape
+function register(name: string, defs: readonly ShapeDef[]): readonly Shape[] {
+  const variants = defs.map((def) => {
+    const shape: Shape = { id: shapes.length, name, ...def }
+    shapes.push(shape)
+    return shape
+  })
+  byName.set(name, variants)
+  return variants
 }
 
-for (const [name, def] of Object.entries(BUILTIN)) register(name, def)
-
-/** Every shape registered so far; a shape's `id` is its index here. */
+/** Every shape in use so far, variant by variant; a shape's `id` is its index here. */
 export const allShapes = (): readonly Shape[] => shapes
 
-/** Looks a shape up by name. Unknown names become text shapes, so emoji need no setup. */
-export function resolveShape(name: string): Shape {
-  return byName.get(name) ?? register(name, fromSource({ text: name }))
+/**
+ * Looks up the variants of a shape by name: one, or several for a shape that
+ * comes out different every time. Unknown names become text shapes, so emoji
+ * need no setup.
+ */
+export function resolveShape(name: string): readonly Shape[] {
+  return (
+    byName.get(name) ??
+    register(name, isBuiltin(name) ? BUILTIN[name]() : [fromSource({ text: name })])
+  )
 }
 
 /**
@@ -207,7 +280,7 @@ export function resolveShape(name: string): Shape {
  * Returns the name for convenience.
  */
 export function defineShape(name: string, source: ShapeSource): string {
-  if (byName.has(name)) throw new Error(`shuku: shape "${name}" is already defined`)
-  register(name, fromSource(source))
+  if (byName.has(name) || isBuiltin(name)) throw new Error(`shuku: shape "${name}" is already defined`)
+  register(name, [fromSource(source)])
   return name
 }

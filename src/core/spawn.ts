@@ -22,7 +22,8 @@ export interface SpawnSpec {
   velocity: Range
   size: Range
   colors: readonly Rgb[]
-  shapes: readonly Shape[]
+  /** One entry per shape asked for, each listing the variants of that shape. */
+  shapes: readonly (readonly Shape[])[]
   /** Material ids. */
   materials: readonly number[]
   gravity: number
@@ -114,7 +115,7 @@ export function spawnPiece(
   d[o + P.WY] = Math.sin(axisA) * axisR * spin
   d[o + P.WZ] = axisZ * spin
 
-  const shape = pick(rng, spec.shapes)
+  const shape = pick(rng, pick(rng, spec.shapes))
   const halfWidth = between(rng, spec.size) / 2
   d[o + P.HW] = halfWidth
   d[o + P.HH] = halfWidth * between(rng, shape.aspect)

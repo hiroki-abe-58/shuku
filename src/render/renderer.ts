@@ -13,7 +13,6 @@ export interface Frame {
 
 /** Strength of each optional effect; 0 turns it off. */
 export interface RenderSettings {
-  readonly shadows: number
   readonly glints: number
   readonly depthOfField: number
   readonly motionBlur: number

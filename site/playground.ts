@@ -19,18 +19,18 @@ const SLIDERS: readonly Slider[] = [
   { key: 'spread', label: 'Spread', min: 10, max: 360, step: 5, value: 70 },
   { key: 'angle', label: 'Angle', min: 0, max: 180, step: 5, value: 90 },
   { key: 'velocity', label: 'Velocity', min: 400, max: 3600, step: 100, value: 2100 },
-  { key: 'size', label: 'Size', min: 6, max: 40, step: 1, value: 18 },
+  { key: 'size', label: 'Size', min: 6, max: 40, step: 1, value: 22 },
   { key: 'gravity', label: 'Gravity', min: 0.2, max: 2, step: 0.1, value: 1 },
   { key: 'depth', label: 'Depth', min: 0, max: 1, step: 0.05, value: 0.5 },
 ]
 
 const MATERIALS: readonly MaterialName[] = ['paper', 'foil', 'holo', 'glitter']
-const SHAPES = ['rect', 'square', 'strip', 'circle', 'triangle', 'diamond', 'star', 'heart', 'petal', '🎉', '祝']
+const SHAPES = ['torn', 'sliver', 'petal', 'star', 'heart', 'circle', 'square', 'rect', 'strip', 'triangle', 'diamond', '🎉', '祝']
 const PALETTES = Object.keys(palettes) as PaletteName[]
 
 const CHECKED = {
   materials: new Set<string>(['paper', 'foil']),
-  shapes: new Set<string>(['rect', 'square', 'circle', 'strip']),
+  shapes: new Set<string>(['torn', 'sliver']),
   colors: new Set<string>(['festival']),
 }
 

@@ -16,7 +16,14 @@ export type Many<T> = T | readonly T[]
  */
 export type MaterialName = 'paper' | 'foil' | 'holo' | 'glitter'
 
+/**
+ * `torn` and `sliver` are scraps and strips torn by hand: ragged, with bare
+ * paper showing along the tears, and cut differently from one piece to the
+ * next. The rest are clean geometric cuts.
+ */
 export type BuiltinShape =
+  | 'torn'
+  | 'sliver'
   | 'rect'
   | 'square'
   | 'strip'
@@ -64,11 +71,11 @@ export interface SpawnOptions {
   spread?: number
   /** Launch speed in px/s. A single number `v` means `[0.35 * v, v]`. Default `[500, 2100]`. */
   velocity?: number | Range
-  /** Long edge of a piece in px. Default `[10, 18]`. */
+  /** Long edge of a piece in px. Default `[12, 22]`. */
   size?: number | Range
   /** A palette name or a list of CSS colours. Default `'festival'`. */
   colors?: PaletteName | readonly string[]
-  /** Default `['rect', 'rect', 'square', 'circle', 'strip']`. */
+  /** Default `['torn', 'torn', 'torn', 'sliver']`. */
   shapes?: Many<ShapeName>
   /** Default `['paper', 'paper', 'foil']`. */
   materials?: Many<MaterialName>
@@ -124,8 +131,6 @@ export interface StageOptions {
   maxRibbons?: number
   /** Backing-store scale. Default `min(devicePixelRatio, 2)`. */
   pixelRatio?: number
-  /** Soft shadows cast on the page: opacity `0..1`, or `false`. Default `0.22`. */
-  shadows?: boolean | number
   /** Lens flares where foil catches the light: intensity, or `false`. Default `1`. */
   glints?: boolean | number
   /** Blur of pieces in front of or behind the focal plane, or `false`. Default `1`. */

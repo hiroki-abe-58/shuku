@@ -1,16 +1,18 @@
 # shuku 祝
 
-**Confetti that tumbles like paper and flashes like foil.**
+**Confetti torn by hand, that tumbles like paper and flashes like foil.**
 
 [Live demo and playground](https://hiroki-abe-58.github.io/shuku/) · [日本語](./README.ja.md)
 
 [![shuku demo](./site/public/preview.jpg)](https://hiroki-abe-58.github.io/shuku/)
 
 *shuku* (祝) is the Japanese word for celebration. It is a confetti library for the web in
-which every piece is a small sheet with its own orientation, spin, weight and finish. Pieces
-glide, stall and flutter on the way down, catch the light as they turn, and cast a soft shadow
-on your page.
+which every piece is a scrap torn off a sheet by hand: ragged, a little different from the
+next, with bare paper showing along the tears. Each has its own orientation, spin, weight and
+finish. Pieces glide, stall and flutter on the way down and catch the light as they turn.
 
+- **Torn, not punched.** Scraps and slivers with ragged outlines, cut in fourteen different
+  ways, and a margin of bare white paper wherever a tear pulled the colour away.
 - **A real 3D tumble.** Each piece is a rigid sheet with a quaternion orientation and an
   angular velocity, drawn in perspective. Nothing is a sprite squashed to fake a flip.
 - **Flutter that comes from the air.** Drag depends on how a piece faces the air it moves
@@ -19,10 +21,11 @@ on your page.
   holographic film, and glitter that twinkles facet by facet.
 - **Streamers.** Ribbons unroll from the launch point, whip through their turns and twist to
   show both faces.
-- **Depth you can see.** Perspective, depth of field, motion blur, soft shadows on the page,
-  and lens flares where foil catches the light.
-- **Any shape.** Nine built-in cuts, plus emoji, text, SVG paths and images.
-- **Light on the page.** No dependencies, about 19 kB gzipped, WebGL2 instancing (thousands of
+- **Depth you can see.** Perspective, depth of field, motion blur, and lens flares where foil
+  catches the light.
+- **Any shape.** Besides the torn paper there are nine clean cuts, from stars to petals, plus
+  emoji, text, SVG paths and images.
+- **Light on the page.** No dependencies, about 20 kB gzipped, WebGL2 instancing (thousands of
   pieces in a handful of draw calls), a Canvas 2D fallback, and no canvas at all while nothing
   is in the air.
 
@@ -98,9 +101,9 @@ For `shuku()`, `stage.burst()` and the burst presets. All are optional.
 | `angle` | `90` | Launch direction in degrees. 90 is straight up, 0 is right. |
 | `spread` | `70` | Width of the launch cone in degrees. 360 bursts in every direction. |
 | `velocity` | `[500, 2100]` | Launch speed in px/s. A single number `v` means `[0.35 * v, v]`. |
-| `size` | `[10, 18]` | Long edge of a piece in px. |
+| `size` | `[12, 22]` | Long edge of a piece in px. |
 | `colors` | `'festival'` | A palette name or an array of CSS colours. |
-| `shapes` | rect ×2, square, circle, strip | Built-in names, names from `defineShape`, or any text or emoji. |
+| `shapes` | torn ×3, sliver | Built-in names, names from `defineShape`, or any text or emoji. |
 | `materials` | paper ×2, foil | `'paper'`, `'foil'`, `'holo'`, `'glitter'`. Repeat an entry to weight it. |
 | `gravity` | `1` | Gravity multiplier. |
 | `drag` | `1` | Air resistance multiplier. Higher floats longer and travels less far. |
@@ -112,8 +115,9 @@ For `shuku()`, `stage.burst()` and the burst presets. All are optional.
 | `ribbonLength` | `[200, 340]` | Streamer length in px. |
 | `ribbonWidth` | `[7, 10]` | Streamer width in px. |
 
-Built-in shapes: `rect`, `square`, `strip`, `circle`, `triangle`, `diamond`, `star`, `heart`,
-`petal`.
+Built-in shapes: `torn` (scraps) and `sliver` (narrow strips) are hand-torn paper. Each is cut
+in several variants, and every piece gets one of them at random. The clean cuts are `rect`,
+`square`, `strip`, `circle`, `triangle`, `diamond`, `star`, `heart` and `petal`.
 
 Palettes: `festival`, `kohaku`, `kinpaku`, `sakura`, `pastel`, `neon`, `ocean`, `silver`.
 
@@ -135,7 +139,6 @@ For `createStage(options)`, or `shuku.configure(options)` to change the shared f
 | --- | --- | --- |
 | `target` | full viewport | An element to cover, or a canvas to draw into. |
 | `renderer` | `'auto'` | `'auto'` uses WebGL2 and falls back to Canvas 2D. Or force `'webgl'` or `'canvas2d'`. |
-| `shadows` | `0.22` | Opacity of the shadows cast on the page, or `false`. |
 | `glints` | `1` | Intensity of the lens flares on shiny pieces, or `false`. |
 | `depthOfField` | `1` | Blur of pieces away from the focal plane, or `false`. |
 | `motionBlur` | `1` | Streaking of fast pieces, or `false`. |
@@ -215,7 +218,8 @@ stage.destroy()    // release the canvas for good
 - shuku can be imported on a server. Calls made where there is no `document` do nothing.
 
 Browser support: anything with WebGL2, which is every current browser. Without it, the Canvas
-2D renderer draws the same motion with flat shading and no blur, shadows or flares.
+2D renderer draws the same motion with flat shading: no blur or flares, and torn pieces keep
+their outline but not the bare margin.
 
 ## Development
 
