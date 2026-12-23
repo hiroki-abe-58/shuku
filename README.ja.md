@@ -13,6 +13,14 @@ shuku（祝）は Web 向けのお祝いエフェクトのライブラリです�
 たびに光を受けて表情を変えます。紙に加えて、光（昇って開き、尾を引く花火）と空気（浮かぶ
 もの）のエフェクトがあります。
 
+プリセットを 6 つ、黒いページの上でそれぞれ 1 回呼び出して録画したものです。
+
+| | |
+| :---: | :---: |
+| ![Fireworks: 箔とグリッターの花火](./docs/gifs/fireworks.gif)<br>**Fireworks** `shuku.fireworks()` | ![Cannons: 両隅からの紙吹雪とリボンの祝砲](./docs/gifs/cannons.gif)<br>**Cannons** `shuku.cannons()` |
+| ![Shooting stars: 空を横切る流れ星](./docs/gifs/comets.gif)<br>**Shooting stars** `shuku.comets()` | ![Sky lanterns: 昇っていく天灯](./docs/gifs/lanterns.gif)<br>**Sky lanterns** `shuku.lanterns()` |
+| ![Balloons: 紐を引いて昇る風船](./docs/gifs/balloons.gif)<br>**Balloons** `shuku.balloons()` | ![Hanabi: 昇って開く打ち上げ花火](./docs/gifs/hanabi.gif)<br>**Hanabi** `shuku.hanabi()` |
+
 - **型抜きではなく、ちぎり紙。** 不揃いな輪郭の紙片と細長い切れ端を 14 通りの形で用意
   しています。色の層がはがれた縁には白い地が残ります。
 - **本物の 3D 回転。** 各ピースはクォータニオンの姿勢と角速度を持つ剛体のシートで、透視
