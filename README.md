@@ -14,6 +14,14 @@ orientation, spin, weight and finish. Pieces glide, stall and flutter on the way
 catch the light as they turn. Beside the paper there is now light (fireworks that climb,
 burst and trail) and air (things that float).
 
+Six of the presets, each recorded from a single call on a black page:
+
+| | |
+| :---: | :---: |
+| ![Fireworks: shells of foil and glitter](./docs/gifs/fireworks.gif)<br>**Fireworks** `shuku.fireworks()` | ![Cannons: salvos of confetti and streamers from both corners](./docs/gifs/cannons.gif)<br>**Cannons** `shuku.cannons()` |
+| ![Shooting stars crossing the sky](./docs/gifs/comets.gif)<br>**Shooting stars** `shuku.comets()` | ![Sky lanterns rising](./docs/gifs/lanterns.gif)<br>**Sky lanterns** `shuku.lanterns()` |
+| ![Balloons rising on their strings](./docs/gifs/balloons.gif)<br>**Balloons** `shuku.balloons()` | ![Hanabi: fireworks that climb and burst](./docs/gifs/hanabi.gif)<br>**Hanabi** `shuku.hanabi()` |
+
 - **Torn, not punched.** Scraps and slivers with ragged outlines, cut in fourteen different
   ways, and a margin of bare white paper wherever a tear pulled the colour away.
 - **A real 3D tumble.** Each piece is a rigid sheet with a quaternion orientation and an
